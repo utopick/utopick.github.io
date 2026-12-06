@@ -1,6 +1,6 @@
 # Pocket apps: landing page
 
-The page at https://utopick.github.io/ : the banners of the Pocket apps, each linking to its app, and under MORE BY UTOPICK the cards of Call of Hangul, Clockscapes and six betas (Evolution Run, Picaphone, LoFi Lounge, IdleToys, LibreLaser and Space Out), each with its banner in `img/` and its QR code in `img/qr/`.
+The page at https://utopick.github.io/ : the banners of the Pocket apps, each linking to its app, and under MORE BY UTOPICK the cards of Call of Hangul, Clockscapes, Panic State and six betas (Evolution Run, Picaphone, LoFi Lounge, IdleToys, LibreLaser and Space Out), each with its banner in `img/` and its QR code in `img/qr/`.
 Plain HTML, no build. Banners are copies of each app's `.github/banner.png`; refresh them here if an app's banner changes.
 
 The version tags (v1.2.0 ...) are typed by hand: when you release an app, update its tag here (it is `APP_VERSION` in the app's `index.html`).
