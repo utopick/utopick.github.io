@@ -83,7 +83,23 @@ The manual is HTML, so each section can carry a small interactive picture: the p
 Where the suite teaches: understand and produce a tune in an evening, with progressive difficulty and in the genre of your choosing. Chord progressions (when to use which, why they work), staying in the scale, getting the tone of a song. The alpha is a path of short interactive stages per genre (key and scale, chords, progression with a drum feel, melody over the chords with only the safe notes lit, tone, export as MIDI), with levels that unlock. See `learn-pocket/`. Later: ear training, songs analysed bar by bar, sharing a tune by QR like TRACK, talking to the other Pocket apps (a progression to TRACK as a pattern, a scale to TUNE).
 
 ## Studio.Pocket
-A desktop app (Electron) made of some of the elements of the Pocket suite, laid out for a big screen: not all of them, only those that gain from a desktop (a tracker with a real mixer and piano roll next to it, the looper and the device panels with room to breathe, MIDI devices without a phone's limits, Learn.Pocket lessons beside a keyboard). Offline, installers for macOS, Windows and Linux, the same files as the web apps where possible (the Pocket apps stay single `index.html` files that Studio loads), no cloud. Needs a decision on what is in the first cut before any code.
+A desktop app (Electron) that joins TRACK, TUNE, SING and PLAY in one window, laid out for a big screen only (no phone layouts). Offline, installers for macOS, Windows and Linux, no cloud. The owner settled the first cut on 9 Dec 2026, and these are the decisions.
+
+It is a new app with its own code, in a local repo `studio-pocket/` (nothing on GitHub until the owner says so). It copies the audio engines and logic of the four apps and gives them new desktop screens, so the Pocket apps themselves do not change. It opens and saves the same files as the Pocket apps (TRACK songs, takes, sounds), so work moves between the phone and the desktop.
+
+There is one tab per function. Where two apps had the same function, only the more complete one stays:
+- SEQUENCER (TRACK): every channel on one screen, one channel per row, steps as squares from left to right, with an adjustable zoom (the whole pattern by default, the mouse wheel or a control to zoom in). A click turns a step on or off, a MIDI key or a computer key fills it with that note, and a right click edits the step in place.
+- VARIATOR (TRACK).
+- SAMPLER: TRACK's sampler, which feeds the sequencer channels, with SING's per-pad voice effects added.
+- LOOPER: PLAY's (16 pads, edit tools, loop effects, recording through the board). TUNE's goes.
+- MIXER: TRACK's mixer with a strip per sequencer channel, plus guitar, voice, looper, tracks and click.
+- RIG: PLAY's pedals, amps, cabs and synth.
+- SONGS: SING's song practice (key, tempo, A-B, lyrics, pitch test) with PLAY's playlist and the option to send a track through the board. PLAY's track player goes.
+- VOICE: SING's warm-ups, range, autotune, takes and game.
+- TUNER, THEORY (scales, circle of fifths, chords), JAM and METRONOME: from TUNE.
+- OPTIONS: themes, MIDI, audio, language.
+
+One tempo and transport for every tab: a fixed bar at the top with play/stop, BPM and bar, so the sequencer, looper, metronome and JAM always run together, and MIDI clock goes in and out there. Guitar and voice can play at once from separate inputs (for example channels 1 and 2 of one audio interface): the guitar input goes to RIG, the microphone to VOICE and SAMPLER. The interface is in English with help in English and Spanish, like the Pocket apps.
 
 ## Audio experiments in LAB.Pocket (first version built 14 Nov 2026, test page `test/latency-lab/`, sections 7 and 8)
 - **Mouth to MIDI**: hum a melody or beatbox; it becomes notes and drum pads (not audio slices), plays back, exports a .mid. YIN pitch, note segmentation, 16th-grid quantising with a count-in click, key snap; drums by onset detection plus a short spectral fingerprint, with a 12-hit CALIBRATE (4 kicks, 4 snares, 4 hats) so it learns each mouth. Next: hum and beatbox in one take (split by pitched vs noisy frames), velocity from loudness, tempo from the performance, send results to TRACK as a pattern.
