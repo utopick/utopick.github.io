@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="en" data-theme="wood">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DRAW.Pocket</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2312">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<!--
+DRAW.Pocket: learn to sketch, draw and colour on paper. One file, no build, no network.
+  script#core  pure code, tested by tests/core.test.js: vector maths, the mannequin (BONES, POSE, fk, drag),
+               the image filters (edges, values, blocks), the lessons (TRACKS, LESSONS, kit = drawing helpers)
+               and the pictures (ART = one per lesson, LIB = the subjects of the PICTURES tab)
+  script#app   the page: LEARN (each lesson in four steps), PICTURES (a subject, a picture, then its lines, values
+               or colour blocks; the section is still called #model) and MANNEQUIN (#pose)
+  img/         the CC0 pictures (img/CREDITS.md); the user's own photos, and the photos of their drawings (step 4 of a lesson), are in IndexedDB draw-pocket / refs
+Storage (localStorage): draw.lang, draw.theme, draw.done (ids of finished lessons), draw.pose (mannequin, props, camera).
+Looks: wood, nether and sakura, the palettes of Family Forge's framed themes without its picture kit. Font: Fredoka (SIL OFL, fonts/OFL-Fredoka.txt).
+-->
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(data:font/woff2;base64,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) format("woff2")}
+:root{--frame:#5a3920;--frame2:#3a2312;--edge:#22140a;--ftext:#fbefd6;--bg:#f8ecd0;--panel:#f1e0b8;--line:#d9bf8c;--text:#3a2412;--dim:#6a4a2a;--acc:#3d7a1f;--btn:#8e4fc2;--btn2:#a066d6;--bsh:#32132c;--go:#3f9f2f;--stage:#fffaf0;--disp:Fredoka,ui-rounded,"Nunito",system-ui,sans-serif}
+html[data-theme=nether]{color-scheme:dark;--frame:#3a1018;--frame2:#1e0f16;--edge:#0d0609;--ftext:#fbe6e0;--bg:#211a26;--panel:#2b202e;--line:#77515f;--text:#f7e9ef;--dim:#dcc3cf;--acc:#ffd1a0;--btn:#803841;--btn2:#b3263e;--bsh:#3a0610;--stage:#19141d}
+html[data-theme=sakura]{--frame:#c98a4a;--frame2:#8a5228;--edge:#6b3c1c;--ftext:#3b2216;--bg:#fff3f6;--panel:#fce4ec;--line:#ae6582;--text:#382137;--dim:#67465d;--acc:#7e2a56;--btn:#923963;--btn2:#c2417a;--bsh:#5a1036;--stage:#fff9fb}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--frame2);color:var(--text);font:16px/1.45 ui-rounded,"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,nav{display:flex;gap:6px;align-items:center;padding:6px 8px;color:var(--ftext);border:solid var(--edge);border-width:0 0 3px;background:repeating-linear-gradient(90deg,#0000 0 46px,#0002 46px 48px),linear-gradient(var(--frame),var(--frame2))}
+nav{border-width:3px 0 0}
+h1{font:700 20px var(--disp);margin:0 4px;letter-spacing:.5px}h1 span{opacity:.7}
+.sp{flex:1}
+.b{font:700 13px/1.1 var(--disp);color:#fff;background:linear-gradient(var(--btn2),var(--btn));border:2px solid var(--edge);border-radius:10px;box-shadow:0 3px 0 var(--bsh);min-height:44px;min-width:44px;padding:4px 8px;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+.b:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bsh)}
+.b.on{background:linear-gradient(#5cc23f,var(--go));box-shadow:0 3px 0 #1c4d14}
+.b:focus-visible{outline:3px solid #ffd675;outline-offset:2px}
+nav .b{flex:1;font-size:15px;min-height:50px}
+main{flex:1;min-height:0;background:var(--bg)}
+main>section{display:none;height:100%;flex-direction:column}
+main>section.on{display:flex}
+.scroll{flex:1;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.scroll>div{max-width:760px;margin:0 auto}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;box-shadow:0 3px 0 #0002}
+.card h3,h2,h4{font-family:var(--disp);margin:0 0 6px}
+.card h3{display:flex;justify-content:space-between;font-size:17px}.card small{color:var(--dim)}
+.card .b{display:block;width:100%;text-align:left;margin-top:6px}
+h2{font-size:22px}h4{font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:1px;margin-top:10px}
+p{margin:0 0 8px}
+#lcv{width:100%;height:auto;border:2px solid var(--line);border-radius:10px;display:block;background:#fbf7ee}
+.paper{background:var(--panel);border:2px dashed var(--line);border-radius:12px;padding:2px 10px 4px;margin:8px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.row .b{flex:1}
+.stage{flex:1;min-height:0;position:relative;background:var(--stage);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mout{max-width:100%;max-height:100%}
+#mhint{max-width:300px;text-align:center;color:var(--dim);padding:16px}
+#gt{position:absolute;top:8px;right:10px;font:700 28px var(--disp);color:var(--acc)}
+.pal{display:flex;gap:3px;padding:3px 6px;overflow-x:auto;background:var(--panel)}
+.pal:empty{display:none}
+.pal div{flex:1 0 46px;height:38px;border:2px solid var(--edge);border-radius:6px;font:700 10px/1.2 ui-monospace,Menlo,monospace;text-align:center;padding-top:5px}
+.ctl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 6px 8px;background:var(--panel);border-top:2px solid var(--line)}
+.ctl .b{padding:2px;font-size:12px}
+.ctl label{grid-column:1/-1;display:flex;gap:8px;align-items:center;font:700 12px var(--disp);color:var(--dim)}
+.ctl input{flex:1;accent-color:var(--go);height:28px}
+dialog{max-width:min(560px,94vw);max-height:86dvh;background:var(--bg);color:var(--text);border:3px solid var(--edge);border-radius:14px;padding:14px}
+dialog::backdrop{background:#000a}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--edge);color:#fff;padding:8px 14px;border-radius:20px;font:700 14px var(--disp);opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+#toast.on{opacity:1}
+@media print{header,nav,.ctl,.pal,#toast{display:none!important}html,body,main,.stage{background:#fff;height:auto;display:block}#mout{width:100%;max-height:none}}
+#limg{width:100%;max-height:52dvh;object-fit:contain;border:2px solid var(--line);border-radius:10px;display:block;background:#fbf7ee}
+#lbody ol{margin:6px 0;padding-left:26px}#lbody li{margin-bottom:10px;font-size:17px}#lbody li::marker{font:700 18px var(--disp);color:var(--acc)}
+.big{font-size:18px}.cred{font-size:12px;color:var(--dim);margin:4px 0}
+#mcred{padding:2px 8px;margin:0;background:var(--panel)}
+#lbody .b{display:block;width:100%;margin-top:8px}
+.go{display:block;width:100%;font-size:20px;padding:14px;margin-bottom:12px}.go small{display:block;font-size:14px;opacity:.9;margin-top:4px}
+.steps{display:flex;gap:8px;align-items:center;padding:8px;background:var(--panel);border-top:2px solid var(--line)}
+.steps b{font:700 14px var(--disp);color:var(--dim);min-width:44px;text-align:center}
+.steps #lNext{flex:1;font-size:18px;min-height:54px}
+.tip{grid-column:1/-1;margin:0;font:700 14px/1.3 var(--disp);color:var(--acc)}
+#mlib .tip{font-size:19px;margin:4px 0 10px}
+.cats,.ths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;font-size:13px}.cat span{font-size:34px;line-height:1}
+.th{padding:0;aspect-ratio:1;overflow:hidden;background:var(--panel)}.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th.add{font-size:13px;background:linear-gradient(#5cc23f,var(--go))}
+.backb,.backl{position:absolute;top:8px;left:8px;z-index:2}.backl{left:auto;right:8px}
+#gt{right:auto;left:10px}
+@media(min-width:700px){.cats,.ths{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>DRAW<span>.Pocket</span></h1><span class="sp"></span>
+<button class="b" id="bTheme" data-t="theme"></button><button class="b" id="bLang" data-t="lang"></button><button class="b" id="bHelp" data-t="help"></button></header>
+<main>
+<section id="learn" class="on"><div class="scroll"><div id="lhome"></div><div id="lview" hidden>
+  <h2 id="lt"></h2>
+  <canvas id="lcv" width="640" height="380"></canvas><img id="limg" alt="" hidden>
+  <div id="lbody"></div>
+</div></div>
+<div class="steps" id="lbar" hidden><button class="b" id="lPrev"></button><b id="lstep"></b><button class="b" id="lSkip" data-t="notyet" hidden></button><button class="b on" id="lNext"></button></div></section>
+<section id="model">
+  <div class="scroll" id="mlib"></div>
+  <div class="stage" id="mstage" hidden><canvas id="mout"></canvas><button class="b backb" id="mOther" data-t="other"></button><button class="b on backl" data-t="tolesson" hidden></button></div>
+  <p class="cred" id="mcred" hidden></p><div id="mpal" class="pal"></div>
+  <div class="ctl" id="mctl" hidden>
+    <p class="tip" id="mtip"></p>
+    <button class="b mm on" data-m="photo" data-t="photo"></button><button class="b mm" data-m="lines" data-t="lines"></button><button class="b mm" data-m="values" data-t="values"></button><button class="b mm" data-m="blocks" data-t="blocks"></button><button class="b" id="mMore" data-t="more"></button>
+    <label id="mLvlRow"><span data-t="level"></span><input type="range" id="mLvl" min="2" max="12" value="5"><b id="mLvlV">5</b></label>
+    <button class="b mx" id="mFlip" data-t="flip"></button><button class="b mx" id="mGrid" data-t="grid"></button><button class="b mx" id="mSave" data-t="save"></button><button class="b mx" id="mPrint" data-t="print"></button><button class="b mx" id="mDel" data-t="delown"></button>
+  </div><input type="file" id="mfile" accept="image/*" multiple hidden><input type="file" id="dcam" accept="image/*" capture="environment" hidden><input type="file" id="dfile" accept="image/*" multiple hidden></section>
+<section id="pose"><div class="stage"><canvas id="pcv"></canvas><div id="gt" hidden></div><button class="b on backl" data-t="tolesson" hidden></button></div>
+  <div class="ctl">
+    <p class="tip" id="ptip"></p>
+    <button class="b" id="pPose" data-t="ppose"></button><button class="b" id="pBody" data-t="pbody"></button><button class="b" id="pView" data-t="view"></button><button class="b" id="pObj" data-t="obj"></button><button class="b" id="pMore" data-t="more"></button>
+    <button class="b po" data-add="ball" data-t="addball"></button><button class="b po" data-add="bar" data-t="addbar"></button><button class="b po" data-add="box" data-t="addbox"></button>
+    <button class="b pm" id="pTimer" data-t="timer"></button><button class="b pm" id="pSave" data-t="save"></button><button class="b pm" id="pModel" data-t="tomodel"></button>
+    <label id="pPropRow"><span data-t="size"></span><input type="range" id="pSize" min="0.2" max="3" step="0.1" value="1"><button class="b" id="pDel" data-t="del"></button></label>
+  </div></section>
+</main>
+<nav><button class="b tab on" data-tab="learn" data-t="learn"></button><button class="b tab" data-tab="model" data-t="model"></button><button class="b tab" data-tab="pose" data-t="pose"></button></nav>
+<dialog id="help"><div id="helpBody"></div><div class="row"><button class="b" id="helpX">OK</button></div></dialog>
+<div id="toast"></div>
+
+<script id="core">
+const CORE = (() => {
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]), norm = (a) => mul(a, 1 / (len(a) || 1));
+  // v turned by the rotation that takes unit a onto unit b (Rodrigues); parallel a and b leave v alone
+  function rotTo(a, b, v) {
+    const k = cross(a, b), s = len(k), c = dot(a, b);
+    if (s < 1e-6) return v;
+    const u = mul(k, 1 / s);
+    return add(add(mul(v, c), mul(cross(u, v), s)), mul(u, dot(u, v) * (1 - c)));
+  }
+
+  // The mannequin: [joint, parent], parents first. A pose is one direction per joint (from its parent), lengths come from the body.
+  const BONES = [["spine", "root"], ["chest", "spine"], ["neck", "chest"], ["head", "neck"], ["nose", "head"]];
+  for (const s of "LR") BONES.push(["sh" + s, "chest"], ["el" + s, "sh" + s], ["ha" + s, "el" + s], ["hip" + s, "root"], ["kn" + s, "hip" + s], ["ft" + s, "kn" + s], ["to" + s, "ft" + s]);
+  const BODY = {
+    real: { leg: 1, arm: 1, torso: 1, sh: 1, hip: 1, head: 0.5 },
+    comic: { leg: 1.12, arm: 1.08, torso: 1.05, sh: 1.3, hip: 1, head: 0.5 },
+    anime: { leg: 1.02, arm: 0.92, torso: 0.82, sh: 0.85, hip: 0.9, head: 0.6 },
+    chibi: { leg: 0.4, arm: 0.45, torso: 0.5, sh: 0.6, hip: 0.7, head: 1 },
+  };
+  function lens(body) {
+    const m = BODY[body] || BODY.real;
+    const o = { spine: 0.9 * m.torso, chest: 0.9 * m.torso, neck: 0.45 * m.torso, head: m.head + 0.05, nose: m.head, headR: m.head };
+    for (const s of "LR") Object.assign(o, { ["sh" + s]: 0.75 * m.sh, ["el" + s]: 1.4 * m.arm, ["ha" + s]: 1.2 * m.arm, ["hip" + s]: 0.45 * m.hip, ["kn" + s]: 1.9 * m.leg, ["ft" + s]: 1.8 * m.leg, ["to" + s]: 0.6 * Math.sqrt(m.leg) });
+    return o;
+  }
+  // The figure faces +z (the viewer), y is up, so its left side is at +x.
+  const STAND = { spine: [0, 1, 0], chest: [0, 1, 0], neck: [0, 1, 0], head: [0, 1, 0], nose: [0, 0, 1], shL: [1, -0.1, 0], elL: [0.15, -1, 0], haL: [0.05, -1, 0.15], hipL: [1, -0.3, 0], knL: [0, -1, 0.03], ftL: [0, -1, -0.03], toL: [0.1, -0.2, 1] };
+  const POSE = {
+    stand: {},
+    walk: { spine: [0, 1, 0.06], knL: [0, -1, 0.45], ftL: [0, -1, -0.05], knR: [0, -1, -0.35], ftR: [0, -0.8, -0.6], elL: [0.15, -1, -0.4], haL: [0.05, -1, 0.1], elR: [-0.15, -1, 0.4], haR: [-0.05, -0.7, 0.7] },
+    run: { spine: [0, 1, 0.25], chest: [0, 1, 0.3], neck: [0, 1, 0.15], knL: [0, -0.5, 1], ftL: [0, -1, -0.3], knR: [0, -0.9, -0.5], ftR: [0, 0.15, -1], toL: [0.1, -0.2, 1], toR: [0, -1, -0.3], elL: [0.2, -0.7, -0.7], haL: [0, -0.6, 0.8], elR: [-0.2, -0.6, 0.7], haR: [0.1, 0.8, 0.6] },
+    sit: { knL: [0.12, -0.05, 1], ftL: [0, -1, 0.05], elL: [0.2, -1, 0.25], haL: [-0.25, -0.35, 1] },
+    hero: { chest: [0, 1, -0.08], knL: [0.4, -1, 0], ftL: [0.05, -1, 0], elL: [0.9, -0.7, -0.25], haL: [-0.9, -0.55, 0.3] },
+    reach: { spine: [0.08, 1, 0], chest: [-0.05, 1, 0], elR: [-0.45, 0.85, 0.2], haR: [-0.15, 1, 0.15], elL: [0.35, -1, 0], haL: [0.1, -1, 0.1], knL: [0.1, -1, 0.05], ftL: [0, -1, 0], knR: [-0.05, -1, 0], ftR: [0, -1, 0] },
+    crouch: { spine: [0, 0.8, 0.6], chest: [0, 0.75, 0.65], neck: [0, 1, 0.1], knL: [0.3, -0.25, 1], ftL: [0, -1, -0.45], elL: [0.25, -0.6, 0.8], haL: [-0.3, -0.8, 0.4] },
+    jump: { chest: [0, 1, -0.1], knL: [0.15, -0.6, 0.8], ftL: [0, -0.5, -0.85], knR: [-0.1, -0.9, -0.4], ftR: [0, -0.2, -1], toL: [0, -1, 0.2], toR: [0, -1, -0.2], elL: [0.75, 0.65, 0], haL: [0.3, 1, 0], elR: [-0.75, 0.65, 0], haR: [-0.3, 1, 0] },
+    punch: { spine: [0, 1, 0.12], chest: [0.1, 1, 0.15], elR: [-0.1, -0.05, 1], haR: [0, 0, 1], elL: [0.5, -0.8, 0.2], haL: [-0.3, 0.7, 0.6], knL: [0.1, -0.9, 0.5], ftL: [0, -1, -0.15], knR: [-0.15, -0.95, -0.4], ftR: [0, -0.85, -0.5] },
+    kick: { spine: [0, 1, -0.2], chest: [0, 1, -0.25], knR: [-0.1, 0.15, 1], ftR: [0, 0.1, 1], toR: [0, 1, 0.3], knL: [0.05, -1, 0], ftL: [0, -1, 0], toL: [0.1, -0.2, 1], elL: [0.6, -0.6, 0.3], haL: [-0.2, 0.6, 0.6], elR: [-0.7, -0.5, -0.3], haR: [-0.2, -0.8, 0.3] },
+    guard: { spine: [0, 1, 0.08], knL: [0.25, -1, 0.25], ftL: [0, -1, -0.15], knR: [-0.25, -1, -0.15], ftR: [0, -1, -0.1], elL: [0.35, -0.85, 0.35], haL: [-0.25, 0.85, 0.45], elR: [-0.35, -0.85, 0.35], haR: [0.25, 0.85, 0.45] },
+    tpose: { elL: [1, 0, 0], haL: [1, 0, 0] },
+  };
+  // a left joint without its right twin is mirrored
+  const sym = (o) => { const r = { ...o }; for (const k in o) if (k.endsWith("L") && !(k.slice(0, -1) + "R" in o)) r[k.slice(0, -1) + "R"] = [-o[k][0], o[k][1], o[k][2]]; return r; };
+  function pose(name) { const d = { ...sym(STAND), ...sym(POSE[name] || {}) }; for (const k in d) d[k] = norm(d[k]); return d; }
+  function fk(dirs, L, root) { const p = { root }; for (const [j, par] of BONES) p[j] = add(p[par], mul(dirs[j], L[j])); return p; }
+  // point a joint somewhere else: everything that hangs from it turns with it
+  function drag(dirs, j, nd) {
+    const a = norm(dirs[j]), b = norm(nd), o = { ...dirs, [j]: b }, moved = new Set([j]);
+    for (const [c, par] of BONES) if (moved.has(par)) { moved.add(c); o[c] = norm(rotTo(a, b, dirs[c])); }
+    return o;
+  }
+  // a saved pose is checked before it is used
+  function vetPose(o) {
+    const v3 = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    if (!o || typeof o !== "object" || !o.dirs || !v3(o.root) || !Object.hasOwn(BODY, o.body)) return null;
+    const dirs = {};
+    for (const [j] of BONES) { if (!v3(o.dirs[j]) || !len(o.dirs[j])) return null; dirs[j] = norm(o.dirs[j]); }
+    const props = (Array.isArray(o.props) ? o.props : []).filter((p) => p && ["ball", "bar", "box"].includes(p.t) && v3(p.p) && (p.t !== "bar" || v3(p.q)) && Number.isFinite(p.s)).slice(0, 40)
+      .map((p) => ({ t: p.t, p: p.p, q: p.q, s: Math.min(3, Math.max(0.2, p.s)) }));
+    return { dirs, root: o.root, body: o.body, props };
+  }
+
+  // Image filters on RGBA bytes. Each returns new RGBA bytes of the same size.
+  function lum(d) { const n = d.length / 4, o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; return o; }
+  function edges(d, w, h, thr) { // Sobel: dark where the picture changes, white elsewhere
+    const g = lum(d), o = new Uint8ClampedArray(d.length).fill(255);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const gx = g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1];
+      const gy = g[i + w - 1] + 2 * g[i + w] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - w] - g[i - w + 1];
+      o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = 255 - Math.min(255, Math.max(0, Math.hypot(gx, gy) - thr) * 3);
+    }
+    return o;
+  }
+  function values(d, n) { // n greys, evenly spaced
+    const g = lum(d), o = new Uint8ClampedArray(d.length).fill(255);
+    for (let i = 0; i < g.length; i++) o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = Math.round(Math.min(n - 1, Math.floor(g[i] / 256 * n)) * 255 / (n - 1));
+    return o;
+  }
+  function blocks(d, n) { // n colours by k-means; palette is [r, g, b, share], lightest first
+    const N = d.length / 4, step = Math.max(1, Math.floor(N / 20000)), S = [], key = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    for (let i = 0; i < N; i += step) S.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+    S.sort((a, b) => key(a) - key(b));
+    let P = Array.from({ length: n }, (_, k) => S[Math.floor((k + 0.5) * S.length / n)].slice());
+    const near = (r, g, b) => { let bi = 0, bd = Infinity; for (let k = 0; k < P.length; k++) { const p = P[k], e = (r - p[0]) ** 2 + (g - p[1]) ** 2 + (b - p[2]) ** 2; if (e < bd) { bd = e; bi = k; } } return bi; };
+    for (let it = 0; it < 8; it++) {
+      const A = P.map(() => [0, 0, 0, 0]);
+      for (const c of S) { const a = A[near(c[0], c[1], c[2])]; a[0] += c[0]; a[1] += c[1]; a[2] += c[2]; a[3]++; }
+      P = P.map((p, k) => (A[k][3] ? [A[k][0] / A[k][3], A[k][1] / A[k][3], A[k][2] / A[k][3]] : p));
+    }
+    P = P.map((p) => p.map(Math.round)).sort((a, b) => key(b) - key(a));
+    const o = new Uint8ClampedArray(d.length).fill(255), count = P.map(() => 0);
+    for (let i = 0; i < N; i++) { const k = near(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); count[k]++; o[i * 4] = P[k][0]; o[i * 4 + 1] = P[k][1]; o[i * 4 + 2] = P[k][2]; }
+    return { out: o, palette: P.map((p, k) => [...p, count[k] / N]) };
+  }
+  const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  return { add, sub, mul, dot, len, norm, rotTo, BONES, BODY, POSE, lens, pose, fk, drag, vetPose, lum, edges, values, blocks, hex };
+})();
+
+// ---- Lessons. Each picture is drawn on a 320 x 190 sheet with these helpers; L is true for Spanish labels.
+const INK = "#2b2420", PAPER = "#fbf7ee", C1 = "#e9dfcc", C2 = "#b5a994", C3 = "#9a8f80", RED = "#d81f2a", YEL = "#f7e017", BLU = "#1f5fae";
+function kit(c) {
+  c.lineCap = c.lineJoin = "round"; c.strokeStyle = INK; c.lineWidth = 1;
+  const path = (p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); };
+  const k = {
+    c,
+    w(n, col) { c.lineWidth = n; c.strokeStyle = col || INK; return k; },
+    ln(...p) { path(p); c.stroke(); return k; },
+    pg(f, ...p) { path(p); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } c.stroke(); return k; },
+    cv(x1, y1, cx, cy, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo(cx, cy, x2, y2); c.stroke(); return k; },
+    el(x, y, rx, ry, f, noStroke) { c.beginPath(); c.ellipse(x, y, rx, ry || rx, 0, 0, 7); if (f) { c.fillStyle = f; c.fill(); } if (!noStroke) c.stroke(); return k; },
+    arc(x, y, r, a, b) { c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); return k; },
+    wd(x, y, r, a, b, f) { c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a, b); c.closePath(); c.fillStyle = f; c.fill(); return k; },
+    rc(x, y, w, h, f) { if (f) { c.fillStyle = f; c.fillRect(x, y, w, h); } else c.strokeRect(x, y, w, h); return k; },
+    tx(s, x, y, sz) { c.fillStyle = INK; c.font = "700 " + (sz || 10) + "px system-ui,sans-serif"; c.textAlign = "center"; c.fillText(s, x, y); return k; },
+    grad(x1, y1, x2, y2, a, b) { const g = c.createLinearGradient(x1, y1, x2, y2); g.addColorStop(0, a); g.addColorStop(1, b); return g; },
+    rad(x, y, r, a, b, ox, oy) { const g = c.createRadialGradient(x + (ox || 0), y + (oy || 0), 1, x, y, r); g.addColorStop(0, a); g.addColorStop(1, b); return g; },
+    clipEl(x, y, rx, ry, fn) { c.save(); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.clip(); fn(); c.restore(); return k; },
+    op(mode) { c.globalCompositeOperation = mode || "source-over"; return k; },
+    gy(col) { const n = parseInt(col.slice(1), 16), v = Math.round(0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)); return `rgb(${v},${v},${v})`; },
+  };
+  return k;
+}
+// an apple in stages: 0 lines, 1 flats, 2 + shadow, 3 + highlight
+function apple(k, x, y, st) {
+  k.w(1.5);
+  if (!st) k.el(x, y, 30, 28);
+  else {
+    k.el(x, y, 30, 28, st > 1 ? "#8f1f2e" : "#d83a34");
+    if (st > 1) k.clipEl(x, y, 30, 28, () => k.el(x - 8, y - 8, 30, 28, "#d83a34", 1));
+    if (st > 2) k.el(x - 13, y - 13, 6, 4, "#ffffffb0", 1);
+  }
+  k.pg(st ? "#4c9a3d" : null, x + 2, y - 28, x + 18, y - 44, x + 26, y - 30).ln(x, y - 26, x + 3, y - 38);
+}
+const TRACKS = [["start", "FIRST STEPS", "PRIMEROS PASOS"], ["mats", "MATERIALS: PENCIL AND CHARCOAL", "MATERIALES: LÁPIZ Y CARBÓN"], ["space", "SPACE", "ESPACIO"], ["life", "FROM LIFE", "DEL NATURAL"], ["body", "THE BODY", "EL CUERPO"], ["action", "ACTION AND THINGS", "ACCIÓN Y COSAS"], ["anime", "ANIME: THE HEAD", "ANIME: LA CABEZA"], ["anime2", "ANIME: THE BODY", "ANIME: EL CUERPO"], ["comic", "COMIC", "CÓMIC"], ["mats2", "MATERIALS: INK, PAINT, PAPER", "MATERIALES: TINTA, PINTURA, PAPEL"], ["colour", "COLOUR", "COLOR"], ["digital", "DIGITAL COLOUR", "COLOR DIGITAL"], ["paint", "PAINT", "PINTURA"], ["water", "WATERCOLOUR", "ACUARELA"]];
+const LESSONS = [
+  { id: "lines", tr: "start",
+    en: ["Lines and hatching", "Hold the pencil loosely and far from the tip, and draw from the shoulder, not from the wrist. Make each line in one quick stroke instead of many short hairy ones. Hatching is a set of parallel lines that reads as a grey, and crossing a second set makes it darker.", "Fill a page: twenty straight lines between two dots, five patches of hatching from light to dark, and a row of ellipses that goes from very flat to a full circle."],
+    es: ["Líneas y tramas", "Coge el lápiz flojo y lejos de la punta, y dibuja con el hombro, no con la muñeca. Haz cada línea de un solo trazo rápido en vez de muchos trazos cortos y peludos. La trama es un grupo de líneas paralelas que se lee como un gris, y si cruzas otro grupo encima se oscurece.", "Llena una hoja: veinte rectas entre dos puntos, cinco manchas de trama de clara a oscura, y una fila de elipses que vaya de muy plana a círculo completo."],
+    draw(k, L) {
+      for (let i = 0; i < 6; i++) k.w(0.6 + i * 0.6).ln(14, 22 + i * 11, 100, 18 + i * 11);
+      k.w(1);
+      for (let i = 0; i < 13; i++) k.ln(126 + i * 6, 20, 120 + i * 6, 76).ln(226 + i * 6, 20, 220 + i * 6, 76).ln(220 + i * 6, 20, 226 + i * 6, 76);
+      for (let i = 0; i < 5; i++) k.el(40 + i * 60, 132, 24, 5 + i * 5);
+      k.tx(L ? "presión" : "pressure", 57, 98).tx(L ? "trama" : "hatching", 160, 98).tx(L ? "trama cruzada" : "cross-hatching", 262, 98).tx(L ? "elipses: del canto al círculo" : "ellipses: from edge-on to a circle", 160, 182);
+    } },
+  { id: "forms", tr: "start",
+    en: ["From shapes to forms", "Everything you will ever draw can be built from three solids: the sphere, the box and the cylinder. A circle becomes a sphere when it gets a shadow, a square becomes a box when you add two more faces, and a rectangle becomes a cylinder when its ends turn into ellipses.", "Draw ten boxes, ten cylinders and ten spheres in different sizes and tilts. Then look at a mug, a lamp and an apple and draw each one as the solids it is made of."],
+    es: ["De las formas al volumen", "Todo lo que vas a dibujar se puede construir con tres sólidos: la esfera, la caja y el cilindro. Un círculo se vuelve esfera cuando le pones sombra, un cuadrado se vuelve caja cuando le añades dos caras, y un rectángulo se vuelve cilindro cuando sus extremos pasan a ser elipses.", "Dibuja diez cajas, diez cilindros y diez esferas de distintos tamaños e inclinaciones. Después mira una taza, una lámpara y una manzana y dibuja cada una con los sólidos de que está hecha."],
+    draw(k, L) {
+      k.w(1.5).el(50, 45, 26).rc(125, 20, 50, 50).rc(235, 15, 40, 60);
+      k.tx("↓", 50, 94, 16).tx("↓", 150, 94, 16).tx("↓", 255, 94, 16);
+      k.el(50, 142, 28, 28, k.rad(50, 142, 28, "#fff", C3, -10, -10));
+      k.pg(C1, 120, 127, 160, 127, 160, 167, 120, 167).pg("#fff", 120, 127, 138, 110, 178, 110, 160, 127).pg(C2, 160, 127, 178, 110, 178, 150, 160, 167);
+      k.rc(235, 117, 40, 50, k.grad(235, 0, 275, 0, "#fff", C3)).el(255, 167, 20, 7, C2).ln(235, 117, 235, 167).ln(275, 117, 275, 167).el(255, 117, 20, 7, "#fff");
+    } },
+  { id: "light", tr: "start",
+    en: ["Light and shadow", "Decide where the light comes from before you shade anything. The side facing the light stays the paper white, the form turns away into a core shadow, and the object throws a cast shadow on the ground. Five values are enough: white, light grey, middle grey, dark grey and black.", "Put an egg or a ball next to a lamp. Draw a strip of five boxes from white to black first, then shade the object using only those five greys."],
+    es: ["Luz y sombra", "Decide de dónde viene la luz antes de sombrear nada. El lado que mira a la luz se queda con el blanco del papel, la forma se gira hasta la sombra propia, y el objeto proyecta una sombra sobre el suelo. Con cinco valores basta: blanco, gris claro, gris medio, gris oscuro y negro.", "Pon un huevo o una pelota junto a una lámpara. Dibuja primero una tira de cinco casillas del blanco al negro y después sombrea el objeto usando solo esos cinco grises."],
+    draw(k, L) {
+      k.el(150, 132, 70, 10, "#0000004d", 1).el(110, 88, 48, 48, k.rad(110, 88, 48, "#fff", "#5d544a", -18, -18));
+      k.w(2).ln(20, 15, 50, 42).ln(50, 42, 40, 40).ln(50, 42, 49, 32).tx(L ? "luz" : "light", 34, 12);
+      for (let i = 0; i < 5; i++) k.rc(200 + i * 22, 30, 22, 22, `hsl(0 0% ${100 - i * 24}%)`);
+      k.w(1).rc(200, 30, 110, 22).tx(L ? "5 valores" : "5 values", 255, 66);
+      k.w(0.7).ln(140, 112, 205, 100).ln(185, 132, 215, 132).tx(L ? "sombra propia" : "core shadow", 258, 103).tx(L ? "sombra proyectada" : "cast shadow", 264, 135);
+    } },
+  { id: "persp1", tr: "space",
+    en: ["One-point perspective", "The horizon is the height of your eyes. Lines that go away from you all meet at one vanishing point on it, and that is what makes a road, a corridor or a row of boxes look deep. Faces that look straight at you keep their true shape.", "Draw a horizon and one point on it. Draw six squares around the page and join their corners to the point to turn them into boxes. Then sketch your corridor or your street the same way."],
+    es: ["Perspectiva de un punto", "El horizonte está a la altura de tus ojos. Las líneas que se alejan de ti se juntan todas en un punto de fuga sobre él, y eso es lo que da profundidad a una carretera, un pasillo o una fila de cajas. Las caras que te miran de frente conservan su forma real.", "Dibuja un horizonte y un punto sobre él. Dibuja seis cuadrados por la hoja y une sus esquinas al punto para convertirlos en cajas. Después boceta tu pasillo o tu calle de la misma manera."],
+    draw(k, L) {
+      k.w(0.7).ln(0, 70, 320, 70).el(160, 70, 3, 3, INK).tx(L ? "horizonte" : "horizon", 36, 64).tx(L ? "punto de fuga" : "vanishing point", 160, 58);
+      k.w(0.5, "#a33"); for (const [x, y] of [[40, 110], [100, 110], [40, 160], [100, 160]]) k.ln(x, y, 160, 70);
+      k.ln(210, 190, 160, 70).ln(318, 190, 160, 70);
+      k.w(1.6).rc(40, 110, 60, 50).rc(100, 90, 30, 25).ln(40, 110, 100, 90).ln(100, 110, 130, 90).ln(100, 160, 130, 115);
+    } },
+  { id: "persp2", tr: "space",
+    en: ["Two-point perspective", "When you look at the corner of a box, its two sides run away to two vanishing points, one on each end of the horizon. Only the vertical edges stay vertical. Keep the two points far apart, even off the page, or the box will look stretched.", "Draw a horizon with a point at each end. Start from a vertical line, send its ends to both points and close the box. Do one below the horizon, one above it and one crossing it."],
+    es: ["Perspectiva de dos puntos", "Cuando miras la esquina de una caja, sus dos lados se alejan hacia dos puntos de fuga, uno a cada extremo del horizonte. Solo las aristas verticales siguen verticales. Deja los dos puntos muy separados, incluso fuera de la hoja, o la caja se verá estirada.", "Dibuja un horizonte con un punto en cada extremo. Empieza por una línea vertical, lleva sus extremos a los dos puntos y cierra la caja. Haz una por debajo del horizonte, otra por encima y otra que lo cruce."],
+    draw(k, L) {
+      k.w(0.7).ln(0, 60, 320, 60).el(5, 60, 3, 3, INK).el(315, 60, 3, 3, INK);
+      k.w(0.5, "#a33"); for (const y of [95, 160]) k.ln(160, y, 5, 60).ln(160, y, 315, 60);
+      k.ln(100, 81.5, 315, 60).ln(235, 78.1, 5, 60);
+      k.w(1.6).pg(C1, 100, 81.5, 160, 95, 160, 160, 100, 121.3).pg(C2, 160, 95, 235, 78.1, 235, 111.6, 160, 160).pg("#fff", 100, 81.5, 160, 95, 235, 78.1, 178.5, 73.7);
+      k.tx(L ? "las verticales no cambian" : "verticals stay vertical", 160, 180);
+    } },
+  { id: "compo", tr: "space",
+    en: ["Composition", "Before a drawing, make three or four thumbnails the size of a matchbox with only the big shapes. Put the main thing on one of the four points where the lines of thirds cross, not in the centre, and keep the horizon on a third too. Pick the best thumbnail and only then start the real drawing.", "Choose a view from your window. Draw four thumbnails of it in two minutes each, moving the horizon and the main object. Mark the one you would hang on a wall."],
+    es: ["Composición", "Antes de un dibujo haz tres o cuatro miniaturas del tamaño de una caja de cerillas solo con las formas grandes. Pon lo principal en uno de los cuatro puntos donde se cruzan las líneas de los tercios, no en el centro, y deja el horizonte también en un tercio. Elige la mejor miniatura y solo entonces empieza el dibujo de verdad.", "Elige una vista desde tu ventana. Dibuja cuatro miniaturas de ella en dos minutos cada una, moviendo el horizonte y el objeto principal. Marca la que colgarías en una pared."],
+    draw(k, L) {
+      k.rc(15, 20, 171, 120, "#fff").w(0.5, "#a33").ln(72, 20, 72, 140).ln(129, 20, 129, 140).ln(15, 60, 186, 60).ln(15, 100, 186, 100);
+      k.w(1.5).rc(15, 20, 171, 120).ln(15, 100, 186, 100).el(129, 60, 10, 10, "#f9a61a").ln(72, 100, 72, 74).el(72, 66, 12, 12, "#4c9a3d");
+      for (let i = 0; i < 3; i++) k.rc(220, 20 + i * 45, 70, 36, "#fff").rc(220, 20 + i * 45 + [24, 10, 18][i], 70, [12, 26, 18][i], C2).rc(240 + i * 12, 30 + i * 45, 10, 16, INK).w(1).rc(220, 20 + i * 45, 70, 36);
+      k.tx(L ? "regla de los tercios" : "rule of thirds", 100, 158).tx(L ? "miniaturas" : "thumbnails", 255, 168);
+    } },
+  { id: "gesture", tr: "life", tool: "pose",
+    en: ["Gesture", "A gesture drawing catches what a body is doing, not what it looks like. Find the line of action first, one curve from the head to the supporting foot, and hang the rest on it in thirty seconds. A curved line of action looks alive and a straight one looks stiff.", "Open the mannequin, press MORE and TIMER, and draw each pose it gives you before the time runs out, with no eraser. Do ten at 30 seconds and five at 60. Then do the same with people on the street or in a video."],
+    es: ["El gesto", "Un dibujo de gesto atrapa lo que hace un cuerpo, no cómo es. Busca primero la línea de acción, una sola curva de la cabeza al pie de apoyo, y cuelga de ella el resto en treinta segundos. Una línea de acción curva parece viva y una recta parece rígida.", "Abre el muñeco, pulsa MÁS y CRONO, y dibuja cada pose que te dé antes de que se acabe el tiempo, sin goma. Haz diez de 30 segundos y cinco de 60. Luego haz lo mismo con gente de la calle o de un vídeo."],
+    draw(k, L) {
+      [-18, 0, 18].forEach((b, i) => {
+        const x = 60 + i * 100;
+        k.w(3, "#d83a34").cv(x + b, 30, x - b * 1.5, 95, x + b, 165);
+        k.w(1.5).el(x + b, 22, 9).ln(x + b * 0.4, 55, x - 25, 85).ln(x + b * 0.4, 55, x + 28, 40).ln(x - b * 0.3, 112, x - 18 + b, 168).ln(x - b * 0.3, 112, x + 22, 166);
+        k.tx(b ? (L ? "viva" : "alive") : (L ? "rígida" : "stiff"), x, 184);
+      });
+    } },
+  { id: "props", tr: "life", tool: "pose",
+    en: ["Proportions", "An adult is about seven and a half heads tall. The chin is at one head, the chest at two, the navel at three and the hips at four, which is the middle of the body. The knees are at six, the elbows line up with the navel and the wrists with the hips.", "Draw a column of eight marks and build a standing figure on it from the front and from the side. Then set the mannequin to REAL, COMIC, ANIME and CHIBI and compare how many heads each one has."],
+    es: ["Proporciones", "Un adulto mide unas siete cabezas y media. La barbilla está en la primera, el pecho en la segunda, el ombligo en la tercera y las caderas en la cuarta, que es la mitad del cuerpo. Las rodillas están en la sexta, los codos a la altura del ombligo y las muñecas a la de las caderas.", "Dibuja una columna de ocho marcas y construye sobre ella una figura de pie, de frente y de lado. Después pon el muñeco en REAL, CÓMIC, ANIME y CHIBI y compara cuántas cabezas mide cada uno."],
+    draw(k, L) {
+      const u = 21, y = (n) => 15 + n * u;
+      k.w(0.5, "#a33"); for (let i = 0; i < 8; i++) k.ln(30, y(i), 200, y(i)).tx(String(i), 20, y(i) + 4);
+      k.ln(30, y(7.5), 200, y(7.5));
+      k.w(1.5).el(110, y(0.5), 8, u / 2).pg(C1, 88, y(1.4), 132, y(1.4), 123, y(3), 127, y(4), 93, y(4), 97, y(3));
+      k.ln(100, y(4), 102, y(6), 104, y(7.5)).ln(120, y(4), 118, y(6), 116, y(7.5)).ln(88, y(1.5), 82, y(3), 84, y(4.2)).ln(132, y(1.5), 138, y(3), 136, y(4.2));
+      [[1, "chin", "barbilla"], [2, "chest", "pecho"], [3, "navel", "ombligo"], [4, "hips", "caderas"], [6, "knees", "rodillas"], [7.5, "feet", "pies"]].forEach(([n, e, s]) => k.tx(L ? s : e, 250, y(n) + 4));
+    } },
+  { id: "scene", tr: "life", tool: "model", set: ["values", 3],
+    en: ["Sketching a scene", "Squint until the details disappear and you only see four or five big shapes. Draw those shapes first, with straight lines, and give each one a single value: light, middle or dark. Details go in last and only where you want the eye to look.", "Open a photo of a place in PICTURES and set VALUES to 3. Copy that on paper in ten minutes, shapes first and the three greys after. Then go outside and do the same from life."],
+    es: ["Bocetar una escena", "Entorna los ojos hasta que los detalles desaparezcan y solo veas cuatro o cinco formas grandes. Dibuja primero esas formas, con líneas rectas, y da a cada una un solo valor: claro, medio u oscuro. Los detalles van al final y solo donde quieres que mire el ojo.", "Abre una foto de un lugar en IMÁGENES y pon VALORES en 3. Cópialo en papel en diez minutos, primero las formas y después los tres grises. Luego sal a la calle y haz lo mismo del natural."],
+    draw(k, L) {
+      [[10, 0], [170, 1]].forEach(([x, f]) => {
+        k.w(1.5).rc(x, 25, 140, 100, f ? "#eee" : "#fff").pg(f ? "#999" : null, x, 95, x + 45, 50, x + 80, 80, x + 110, 60, x + 140, 95);
+        if (f) k.rc(x, 95, 140, 30, "#444"); else k.ln(x, 95, x + 140, 95);
+        k.el(x + 105, 42, 8, 8, "#fff").rc(x, 25, 140, 100);
+      });
+      k.tx(L ? "1. formas grandes" : "1. big shapes", 80, 145).tx(L ? "2. tres valores" : "2. three values", 240, 145);
+    } },
+  { id: "ahead", tr: "anime",
+    en: ["The anime head", "Start with a circle and a cross on it: the vertical line says where the face points and the horizontal one is where the eyes go. In anime the eyes sit on the lower half of the head and are far apart, the jaw is a soft V under the circle, and the nose and mouth are tiny marks.", "Draw six circles with crosses turned in different directions, then add the jaw and the eyes to each. Keep the construction lines light so the final lines can go over them."],
+    es: ["La cabeza anime", "Empieza con un círculo y una cruz sobre él: la línea vertical dice hacia dónde mira la cara y la horizontal es donde van los ojos. En el anime los ojos quedan en la mitad inferior de la cabeza y muy separados, la mandíbula es una V suave bajo el círculo, y la nariz y la boca son marcas diminutas.", "Dibuja seis círculos con cruces giradas en distintas direcciones y después añade la mandíbula y los ojos a cada uno. Deja las líneas de construcción flojas para pasar encima las finales."],
+    draw(k, L) {
+      k.w(1.5).el(80, 75, 45).w(0.7, "#a33").ln(80, 25, 80, 155).ln(35, 95, 125, 95);
+      k.el(230, 75, 45).ln(230, 25, 230, 155).ln(185, 95, 275, 95);
+      k.w(2).arc(230, 75, 45, Math.PI * 0.95, Math.PI * 2.05).ln(186, 82, 193, 120, 230, 152, 267, 120, 274, 82);
+      k.el(210, 102, 8, 11, INK).el(250, 102, 8, 11, INK).el(207, 97, 3, 3, "#fff", 1).el(247, 97, 3, 3, "#fff", 1).ln(230, 124, 231, 126).ln(223, 136, 237, 136);
+      k.tx("1", 80, 180, 13).tx("2", 230, 180, 13);
+    } },
+  { id: "aeyes", tr: "anime",
+    en: ["Anime eyes", "An anime eye is a real eye made taller and simpler. The upper lid is one thick dark line, the lower lid is thin or only hinted, and the iris is a tall oval partly hidden under the upper lid. One big highlight and one small one, always on the same side in both eyes, are what make it look wet and alive.", "Draw one realistic eye from a mirror or a photo. Under it draw the same eye in three anime styles: tall, narrow and round. Then draw a pair, checking that the highlights are on the same side."],
+    es: ["Ojos anime", "Un ojo anime es un ojo real más alto y más simple. El párpado de arriba es una sola línea gruesa y oscura, el de abajo es fino o solo insinuado, y el iris es un óvalo alto medio escondido bajo el párpado. Un brillo grande y otro pequeño, siempre al mismo lado en los dos ojos, es lo que lo hace parecer húmedo y vivo.", "Dibuja un ojo realista mirando un espejo o una foto. Debajo dibuja el mismo ojo en tres estilos anime: alto, estrecho y redondo. Después dibuja una pareja y comprueba que los brillos caen al mismo lado."],
+    draw(k, L) {
+      k.w(1.5).cv(40, 85, 80, 55, 120, 85).cv(40, 85, 80, 108, 120, 85).el(80, 82, 12, 12, "#8a7a66").el(80, 82, 5, 5, INK);
+      k.el(220, 92, 24, 32, k.grad(0, 60, 0, 124, "#1f5fae", "#8fd0ff")).el(220, 94, 10, 15, INK).el(209, 76, 7, 9, "#fff", 1).el(231, 108, 4, 4, "#fff", 1);
+      k.w(6).cv(178, 64, 220, 42, 264, 66).w(1.5).cv(192, 124, 220, 130, 250, 122);
+      k.tx("real", 80, 150, 12).tx("anime", 220, 150, 12);
+    } },
+  { id: "ahair", tr: "anime",
+    en: ["Hair in clumps", "Hair is not thousands of lines, it is a few big shapes. Draw the skull first, mark the hairline and the point the hair grows from, and then lay big pointed clumps from that point, like leaves. Hair has volume, so its outline sits well outside the skull.", "Draw four bald heads. Give each a different haircut using no more than seven clumps, and shade each clump as one shape with a single highlight band across them."],
+    es: ["El pelo en mechones", "El pelo no son miles de líneas, son unas pocas formas grandes. Dibuja primero el cráneo, marca el nacimiento del pelo y el punto del que sale, y después coloca mechones grandes y puntiagudos desde ese punto, como hojas. El pelo tiene volumen, así que su contorno queda bastante fuera del cráneo.", "Dibuja cuatro cabezas calvas. Pon a cada una un peinado distinto con siete mechones como mucho, y sombrea cada mechón como una sola forma con una única banda de brillo que los cruce."],
+    draw(k, L) {
+      k.w(1).el(160, 100, 48).el(142, 116, 6, 9, INK).el(180, 116, 6, 9, INK);
+      k.w(1.8).pg("#3b2a55", 106, 110, 100, 56, 132, 28, 160, 20, 190, 27, 218, 52, 218, 110, 203, 74, 192, 98, 177, 66, 162, 96, 148, 66, 136, 98, 124, 74);
+      k.w(3, "#8f7fc0").cv(118, 52, 160, 36, 204, 52);
+      k.tx(L ? "mechones grandes, no pelos" : "big clumps, not strands", 160, 178, 11);
+    } },
+  { id: "ink", tr: "comic",
+    en: ["Inking and line weight", "A drawing inked with one even line looks flat. Make the outline of each object thicker than the lines inside it, and make lines thicker still on the side away from the light and where things touch the ground. Thin lines are for details, textures and things far away.", "Draw a box, a ball and a hand in pencil and ink each one twice: once with a single pen, once with thick outlines, thin insides and heavy shadow sides. Compare them from across the room."],
+    es: ["Entintado y grosor de línea", "Un dibujo entintado con una línea uniforme se ve plano. Haz el contorno de cada objeto más grueso que las líneas de dentro, y más grueso aún en el lado opuesto a la luz y donde las cosas tocan el suelo. Las líneas finas son para detalles, texturas y cosas lejanas.", "Dibuja a lápiz una caja, una pelota y una mano y entinta cada una dos veces: una con un solo rotulador, y otra con contornos gruesos, interiores finos y lados de sombra pesados. Compáralas desde el otro lado de la habitación."],
+    draw(k, L) {
+      let x = 40; k.w(1).rc(x, 80, 50, 50).ln(x, 80, x + 20, 60, x + 70, 60, x + 50, 80).ln(x + 70, 60, x + 70, 110, x + 50, 130);
+      x = 200; k.w(1).ln(x, 80, x + 50, 80, x + 50, 130).ln(x + 50, 80, x + 70, 60);
+      k.w(3).ln(x, 130, x, 80, x + 20, 60, x + 70, 60).w(5.5).ln(x, 130, x + 50, 130, x + 70, 110, x + 70, 60);
+      k.tx(L ? "un grosor: plano" : "one weight: flat", 75, 160).tx(L ? "grueso fuera y en sombra" : "thick outside and in shadow", 235, 160);
+    } },
+  { id: "panels", tr: "comic",
+    en: ["Panels and flow", "A comic page is read in a Z, left to right and top to bottom, so place faces and speech along that path. A wide panel slows time down and shows where we are, small panels speed it up. Change the distance from panel to panel: far, middle, close.", "Write a four-moment story: someone arrives, sees something, reacts, and it ends. Draw it as a page of four panels in stick figures, with one wide panel and one close-up."],
+    es: ["Viñetas y lectura", "Una página de cómic se lee en Z, de izquierda a derecha y de arriba abajo, así que coloca las caras y los textos a lo largo de ese camino. Una viñeta ancha frena el tiempo y enseña dónde estamos, las pequeñas lo aceleran. Cambia la distancia de una viñeta a otra: lejos, medio, cerca.", "Escribe una historia de cuatro momentos: alguien llega, ve algo, reacciona, y termina. Dibújala como una página de cuatro viñetas con monigotes, con una viñeta ancha y un primer plano."],
+    draw(k, L) {
+      k.rc(90, 8, 140, 174, "#fff").w(1.5).rc(90, 8, 140, 174).rc(96, 14, 128, 50).rc(96, 70, 60, 50).rc(164, 70, 60, 50).rc(96, 126, 128, 50);
+      k.w(2.5, "#d83a34").ln(110, 39, 210, 39, 112, 95, 210, 95, 112, 151, 210, 151).ln(202, 145, 210, 151, 202, 157);
+      k.tx(L ? "lugar" : "place", 45, 42, 11).tx(L ? "acción" : "action", 45, 98, 11).tx(L ? "final" : "ending", 45, 154, 11);
+    } },
+  { id: "fore", tr: "comic", tool: "pose",
+    en: ["Foreshortening", "An arm that points at you looks short, and its parts overlap instead of lying side by side. Think of it as a row of cylinders: draw the nearest end as a big circle, the next as a smaller circle partly hidden behind it, and so on. Overlap and size change do the work, not length.", "Set the mannequin to HERO, drag one hand towards the camera and turn the view until the arm almost hides itself. Draw that arm as stacked circles. Repeat with a leg in the RUN pose."],
+    es: ["El escorzo", "Un brazo que te apunta se ve corto, y sus partes se solapan en vez de ir una al lado de otra. Piénsalo como una fila de cilindros: dibuja el extremo más cercano como un círculo grande, el siguiente como un círculo menor medio tapado detrás, y así. Lo hacen el solape y el cambio de tamaño, no la longitud.", "Pon el muñeco en HÉROE, arrastra una mano hacia la cámara y gira la vista hasta que el brazo casi se tape a sí mismo. Dibuja ese brazo con círculos apilados. Repítelo con una pierna en la pose CORRER."],
+    draw(k, L) {
+      k.w(1.5).pg(C1, 20, 80, 120, 72, 120, 112, 20, 104).el(20, 92, 5, 12, C2).el(120, 92, 8, 20, "#fff");
+      for (let i = 0; i < 5; i++) k.el(215 + i * 10, 80 + i * 5, 12 + i * 7, 12 + i * 7, i % 2 ? "#fff" : C1);
+      k.tx(L ? "de lado: largo" : "from the side: long", 70, 150).tx(L ? "hacia ti: se solapa" : "towards you: it overlaps", 240, 160);
+    } },
+  { id: "wheel", tr: "colour",
+    en: ["The colour wheel", "The painter's wheel has yellow, red and blue as primaries, and orange, violet and green between them. Colours next to each other are analogous and always look calm together. Colours opposite each other are complementary: side by side they shout, and mixed together they make greys and browns.", "Paint or colour a wheel of twelve steps with only three primaries. Then make three tiny pictures of the same apple: one analogous, one complementary, one with the three primaries."],
+    es: ["El círculo cromático", "El círculo del pintor tiene amarillo, rojo y azul como primarios, y naranja, violeta y verde entre ellos. Los colores vecinos son análogos y siempre quedan tranquilos juntos. Los colores opuestos son complementarios: uno al lado del otro gritan, y mezclados dan grises y marrones.", "Pinta o colorea un círculo de doce pasos solo con los tres primarios. Después haz tres dibujos diminutos de la misma manzana: uno análogo, uno complementario y uno con los tres primarios."],
+    draw(k, L) {
+      const W = [YEL, "#f9a61a", "#f37021", "#ee4423", RED, "#a6266e", "#6b2f8c", "#40429a", BLU, "#1b9aa0", "#2f9e44", "#a6ce39"], a = Math.PI / 6;
+      W.forEach((f, i) => k.wd(95, 95, 72, (i - 3.5) * a, (i - 2.5) * a + 0.02, f));
+      k.el(95, 95, 22, 22, PAPER, 1);
+      [[[RED, "#2f9e44"], "complementary", "complementarios"], [[BLU, "#1b9aa0", "#2f9e44"], "analogous", "análogos"], [[YEL, RED, BLU], "triad", "tríada"]].forEach(([cs, e, s], r) => {
+        cs.forEach((f, i) => k.rc(200 + i * 30, 22 + r * 56, 28, 22, f)); k.tx(L ? s : e, 245, 58 + r * 56);
+      });
+    } },
+  { id: "value", tr: "colour", tool: "model", set: ["values", 3],
+    en: ["Value does the work", "Value is how light or dark a colour is, and it matters more than the colour itself. Yellow is light, red is in the middle and blue is dark even at full strength. If a picture reads well in grey, almost any colours will work on top of it, and if it does not, no colour will save it.", "Open any picture in PICTURES and look at it in VALUES with 3, 4 and 5 levels. Paint or shade the 3-level version in grey first, and colour a second copy keeping each area as light or dark as its grey."],
+    es: ["El valor hace el trabajo", "El valor es lo claro u oscuro que es un color, y pesa más que el color mismo. El amarillo es claro, el rojo está en medio y el azul es oscuro aunque estén a tope. Si un dibujo se lee bien en gris, casi cualquier color funcionará encima, y si no, ningún color lo salva.", "Abre cualquier imagen en IMÁGENES y mírala en VALORES con 3, 4 y 5 niveles. Pinta o sombrea primero la versión de 3 niveles en gris, y colorea una segunda copia manteniendo cada zona tan clara u oscura como su gris."],
+    draw(k, L) {
+      [YEL, RED, BLU].forEach((f, i) => k.rc(60 + i * 80, 20, 66, 50, f).rc(60 + i * 80, 84, 66, 50, k.gy(f)));
+      k.tx("color", 30, 49).tx(L ? "valor" : "value", 30, 113).tx(L ? "entorna los ojos: manda el valor" : "squint: the value is what you see", 160, 162, 11);
+    } },
+  { id: "warm", tr: "colour",
+    en: ["Warm and cool", "Light has a colour and the shadow takes the opposite temperature. Under the warm sun or a lamp, lights lean to yellow and orange and shadows lean to blue and violet. Under a cool grey sky it is the other way round. Shadows are never just the same colour with black added.", "Colour the same ball twice with pencils or paint: once with a yellow light and violet-blue shadows, once with a pale blue light and brown-orange shadows. Do not use black in either."],
+    es: ["Cálidos y fríos", "La luz tiene color y la sombra toma la temperatura contraria. Bajo el sol cálido o una lámpara, las luces tiran a amarillo y naranja y las sombras a azul y violeta. Bajo un cielo gris y frío es al revés. Las sombras nunca son el mismo color con negro añadido.", "Colorea la misma pelota dos veces con lápices o pintura: una con luz amarilla y sombras azul violeta, y otra con luz azul pálido y sombras marrón anaranjado. No uses negro en ninguna."],
+    draw(k, L) {
+      k.el(90, 132, 50, 8, "#3b4a8c66", 1).el(80, 85, 46, 46, k.rad(80, 85, 46, "#fff3c4", "#3b4a8c", -17, -17), 1);
+      k.el(250, 132, 50, 8, "#8a4a2a66", 1).el(240, 85, 46, 46, k.rad(240, 85, 46, "#e6f3ff", "#8a4a2a", -17, -17), 1);
+      k.tx(L ? "luz cálida, sombra fría" : "warm light, cool shadow", 82, 162).tx(L ? "luz fría, sombra cálida" : "cool light, warm shadow", 242, 162);
+    } },
+  { id: "flats", tr: "digital",
+    en: ["Flats on layers", "Digital colouring starts with flats: every area filled with one plain colour, with no shading at all. Keep the line art on the top layer, the flats on a layer under it, and the paper at the bottom. Clean flats with no gaps let you select any area later with one tap.", "In any drawing app, scan or photograph a line drawing of yours, set its layer to multiply, and fill the flats on a layer below. Check with a bright background colour that no gaps are left."],
+    es: ["Colores planos por capas", "El color digital empieza por los planos: cada zona rellena de un solo color liso, sin nada de sombra. Deja la línea en la capa de arriba, los planos en una capa debajo, y el papel al fondo. Unos planos limpios y sin huecos te dejan seleccionar después cualquier zona de un toque.", "En cualquier app de dibujo, escanea o fotografía un dibujo tuyo a línea, pon su capa en multiplicar y rellena los planos en una capa debajo. Comprueba con un fondo de color chillón que no quedan huecos."],
+    draw(k, L) {
+      apple(k, 55, 95, 0); apple(k, 150, 95, 1);
+      [["#fff", "lines", "línea"], ["#d83a34", "flats", "planos"], [C1, "paper", "papel"]].forEach(([f, e, s], i) => k.w(1.2).pg(f, 215, 55 + i * 34, 285, 55 + i * 34, 305, 75 + i * 34, 235, 75 + i * 34).tx(L ? s : e, 260, 69 + i * 34));
+      k.tx("1", 55, 150, 12).tx("2", 150, 150, 12);
+    } },
+  { id: "shade", tr: "digital",
+    en: ["Shadows and highlights", "Add a new layer over the flats, set it to multiply and clip it to them. Paint all the shadows on it with one colour, a soft violet or blue, and it will darken every flat correctly at once. Highlights go on another layer set to screen or add, and there should be few of them.", "Take your flats, choose where the light is, and paint the whole shadow layer with a single violet. Lower its opacity until it looks right. Add highlights only on the two or three shiniest spots."],
+    es: ["Sombras y brillos", "Añade una capa nueva sobre los planos, ponla en multiplicar y recórtala a ellos. Pinta en ella todas las sombras con un solo color, un violeta o azul suave, y oscurecerá bien todos los planos a la vez. Los brillos van en otra capa en modo trama o añadir, y tiene que haber pocos.", "Coge tus planos, elige dónde está la luz y pinta toda la capa de sombras con un único violeta. Baja su opacidad hasta que quede bien. Añade brillos solo en los dos o tres puntos más brillantes."],
+    draw(k, L) {
+      apple(k, 55, 95, 1); apple(k, 160, 95, 2); apple(k, 265, 95, 3);
+      k.tx(L ? "1 planos" : "1 flats", 55, 150).tx(L ? "2 sombra (multiplicar)" : "2 shadow (multiply)", 160, 150).tx(L ? "3 brillo" : "3 highlight", 265, 150);
+    } },
+  { id: "edges", tr: "digital",
+    en: ["Hard and soft edges", "The edge between a light and a shadow tells what the form is like. A hard edge says a corner or a cast shadow, a soft edge says a round form turning, and a lost edge lets two shapes melt together. Use a hard brush first and soften only the edges that need it.", "Shade a cube, a ball and a cylinder with a hard brush only. Then soften the edges on the ball and the cylinder with a soft brush or a blender, and leave the cube's edges hard."],
+    es: ["Bordes duros y suaves", "El borde entre una luz y una sombra dice cómo es la forma. Un borde duro dice esquina o sombra proyectada, un borde suave dice forma redonda que gira, y un borde perdido deja que dos formas se fundan. Usa primero un pincel duro y suaviza solo los bordes que lo pidan.", "Sombrea un cubo, una bola y un cilindro solo con pincel duro. Después suaviza los bordes de la bola y del cilindro con un pincel blando o un difuminador, y deja duros los del cubo."],
+    draw(k, L) {
+      k.rc(20, 40, 40, 80, "#444").rc(60, 40, 40, 80, "#ddd");
+      k.rc(120, 40, 80, 80, "#444").rc(150, 40, 50, 80, "#ddd").rc(150, 40, 20, 80, k.grad(150, 0, 170, 0, "#444", "#ddd"));
+      k.rc(220, 40, 80, 80, k.grad(220, 0, 300, 0, "#444", "#ddd"));
+      k.tx(L ? "duro" : "hard", 60, 140, 11).tx(L ? "suave" : "soft", 160, 140, 11).tx(L ? "perdido" : "lost", 260, 140, 11);
+    } },
+  { id: "mix", tr: "paint",
+    en: ["Mixing with few tubes", "With acrylic or gouache, a limited palette teaches more than twenty tubes: white, a yellow, a red, a blue and a brown. Mix every colour you need from those, and your picture will hold together because all its colours are relatives. Mix more than you think you need, with a knife, and add the dark colour to the light one little by little.", "With white, yellow ochre, a red, ultramarine and burnt umber, paint a chart: each colour mixed with each other in five steps, and each one with white in five steps. Keep the chart, you will use it."],
+    es: ["Mezclar con pocos tubos", "Con acrílico o gouache, una paleta limitada enseña más que veinte tubos: blanco, un amarillo, un rojo, un azul y un marrón. Mezcla con ellos cada color que necesites y tu cuadro tendrá unidad, porque todos sus colores son parientes. Mezcla más de lo que crees que necesitas, con espátula, y añade el color oscuro al claro poco a poco.", "Con blanco, ocre amarillo, un rojo, ultramar y sombra tostada, pinta una carta: cada color mezclado con cada otro en cinco pasos, y cada uno con blanco en cinco pasos. Guarda la carta, la vas a usar."],
+    draw(k, L) {
+      k.op("multiply").el(70, 70, 40, 40, YEL, 1).el(115, 70, 40, 40, RED, 1).el(92, 110, 40, 40, BLU, 1).op();
+      ["#ffffff", "#c9a13b", "#b8352a", "#2b3f8c", "#5a3a22"].forEach((f, i) => k.rc(190 + i * 24, 30, 22, 22, f));
+      k.w(1).rc(190, 30, 118, 22);
+      for (let i = 0; i < 5; i++) k.rc(190 + i * 24, 90, 22, 22, `rgb(${184 + i * 17},${53 + i * 48},${42 + i * 50})`);
+      k.tx(L ? "paleta limitada" : "limited palette", 249, 68).tx(L ? "rojo + blanco" : "red + white", 249, 128);
+    } },
+  { id: "blockin", tr: "paint", tool: "model", set: ["blocks", 5],
+    en: ["Block in, then refine", "With opaque paint you work from big to small and from dark to light. First cover the whole surface with the big shapes in their average colour, using your largest brush. Then split each shape into its light side and its shadow side, and only at the end add highlights and small details with a small brush.", "Open a picture in PICTURES and set BLOCKS to 5 colours. Mix those five colours and paint the block version. When it is dry, switch to 10 colours and add the smaller shapes on top."],
+    es: ["Manchar y después afinar", "Con pintura opaca se trabaja de lo grande a lo pequeño y de lo oscuro a lo claro. Primero cubre toda la superficie con las formas grandes en su color medio, con tu pincel más gordo. Después parte cada forma en su lado de luz y su lado de sombra, y solo al final añade brillos y detalles con un pincel pequeño.", "Abre una imagen en IMÁGENES y pon MANCHAS en 5 colores. Mezcla esos cinco colores y pinta la versión en manchas. Cuando seque, cambia a 10 colores y añade encima las formas más pequeñas."],
+    draw(k, L) {
+      [1, 2, 3].forEach((n, i) => {
+        const x = 55 + i * 105;
+        k.rc(x - 45, 30, 90, 110, "#5b6b7a").rc(x - 45, 108, 90, 32, "#b98a5a");
+        if (n > 1) k.el(x + 14, 120, 26, 6, "#00000055", 1);
+        k.el(x, 95, 28, 26, "#a82a26", 1);
+        if (n > 1) k.clipEl(x, 95, 28, 26, () => k.el(x - 8, 88, 26, 24, "#d8443a", 1));
+        if (n > 2) k.el(x - 12, 82, 5, 3, "#ffd9c9", 1).w(2, "#3d2a16").ln(x, 70, x + 3, 60).w(1);
+      });
+      k.tx(L ? "1 manchas grandes" : "1 big shapes", 55, 158).tx(L ? "2 luz y sombra" : "2 light and shadow", 160, 158).tx(L ? "3 detalles al final" : "3 details last", 265, 158);
+    } },
+  { id: "strokes", tr: "paint",
+    en: ["Strokes follow the form", "A brush stroke has a direction, and that direction describes the surface. Curve the strokes around a ball, run them along a flat plane and change direction where the plane changes. Put a stroke down and leave it: going back over wet paint again and again makes mud.", "Paint a ball and a box using about thirty strokes each and a brush that feels too big. Do not blend. Each stroke is one mixed colour, placed once."],
+    es: ["La pincelada sigue la forma", "Una pincelada tiene dirección, y esa dirección describe la superficie. Curva las pinceladas alrededor de una bola, llévalas a lo largo de un plano y cambia de dirección donde cambia el plano. Pon la pincelada y déjala: volver una y otra vez sobre la pintura húmeda hace barro.", "Pinta una bola y una caja con unas treinta pinceladas cada una y un pincel que te parezca demasiado grande. No difumines. Cada pincelada es un color mezclado, puesta una sola vez."],
+    draw(k, L) {
+      [[44, "#7a3320"], [31, "#b8552a"], [18, "#e08a3c"], [6, "#ffd08a"]].forEach(([r, f], j) => { k.w(11, f); for (let a = j * 0.4; a < 6.2; a += 0.9) k.arc(92 - j * 5, 92 - j * 5, r, a, a + 0.55); });
+      k.w(8, "#ffd08a"); for (let i = 0; i < 4; i++) k.ln(196 + i * 6, 62 - i * 6, 246 + i * 6, 62 - i * 6);
+      k.w(8, "#e08a3c"); for (let i = 0; i < 5; i++) k.ln(196 + i * 12, 76, 196 + i * 12, 130);
+      k.w(8, "#7a3320"); for (let i = 0; i < 3; i++) k.ln(262 + i * 9, 70 - i * 9, 262 + i * 9, 126 - i * 9);
+    } },
+  { id: "wash", tr: "water",
+    en: ["Washes", "Watercolour is mostly water. For a flat wash, tilt the board a little, load a big brush and pull a stripe across: a bead of paint forms along its lower edge, and the next stripe picks that bead up. For a graded wash, add clean water to the brush at each stripe so the colour fades away.", "On watercolour paper, tape off six rectangles. Paint three flat washes and three graded ones, each with a different colour. Do not touch a wash again once it starts to dry."],
+    es: ["Lavados", "La acuarela es sobre todo agua. Para un lavado plano, inclina un poco el tablero, carga un pincel grande y tira una franja de lado a lado: se forma una gota de pintura en su borde de abajo, y la siguiente franja recoge esa gota. Para un degradado, añade agua limpia al pincel en cada franja y el color se irá apagando.", "En papel de acuarela, marca seis rectángulos con cinta. Pinta tres lavados planos y tres degradados, cada uno de un color. No vuelvas a tocar un lavado cuando empiece a secarse."],
+    draw(k, L) {
+      k.rc(20, 30, 120, 110, "#286ebe8c").rc(180, 30, 120, 110, k.grad(0, 30, 0, 140, "#286ebed9", "#286ebe08"));
+      k.w(1, "#286ebe66"); for (let i = 1; i < 5; i++) k.ln(20, 30 + i * 22, 140, 30 + i * 22);
+      k.w(1).rc(20, 30, 120, 110).rc(180, 30, 120, 110).tx(L ? "lavado plano" : "flat wash", 80, 160, 11).tx(L ? "degradado" : "graded wash", 240, 160, 11);
+    } },
+  { id: "wet", tr: "water",
+    en: ["Wet on wet, wet on dry", "Paint put on wet paper spreads and gives soft, cloudy edges that you only half control: good for skies, mist and backgrounds. Paint put on dry paper stays where you put it and gives crisp edges: good for the things in front. Most watercolours start wet on wet and finish wet on dry.", "Wet half a sheet with clean water and leave the other half dry. Drop the same three colours on both halves and watch. Then paint a sky wet on wet, let it dry fully and paint trees on top wet on dry."],
+    es: ["Húmedo sobre húmedo y sobre seco", "La pintura puesta sobre papel mojado se extiende y da bordes suaves y nubosos que solo controlas a medias: sirve para cielos, niebla y fondos. La pintura puesta sobre papel seco se queda donde la pones y da bordes nítidos: sirve para lo que está delante. Casi todas las acuarelas empiezan en húmedo y terminan en seco.", "Moja media hoja con agua limpia y deja seca la otra media. Suelta los mismos tres colores en las dos mitades y mira qué pasa. Después pinta un cielo en húmedo, déjalo secar del todo y pinta árboles encima en seco."],
+    draw(k, L) {
+      [[60, 70, 40, "200,60,90"], [100, 100, 44, "40,110,190"], [55, 115, 34, "240,180,40"]].forEach(([x, y, r, c]) => {
+        k.el(x, y, r, r, k.rad(x, y, r, `rgba(${c},.75)`, `rgba(${c},0)`), 1);
+        k.w(1.2, `rgba(${c},.9)`).el(x + 165, y, r * 0.62, r * 0.62, `rgba(${c},.55)`);
+      });
+      k.tx(L ? "en húmedo: suave" : "wet on wet: soft", 80, 172, 11).tx(L ? "en seco: nítido" : "wet on dry: crisp", 245, 172, 11);
+    } },
+  { id: "glaze", tr: "water",
+    en: ["Glazes and saved whites", "Watercolour is transparent, so you work from light to dark, in layers called glazes, letting each one dry before the next. A yellow glaze under a blue one gives green without mixing them on the palette. There is no white paint: white is the paper, so decide where the whites are and paint around them from the first wash.", "Paint three stripes of yellow, red and blue. When they are dry, cross them with the same three colours and see the nine mixtures. Then paint a blue sky leaving a cloud as untouched paper."],
+    es: ["Veladuras y blancos reservados", "La acuarela es transparente, así que se trabaja de claro a oscuro, por capas llamadas veladuras, dejando secar cada una antes de la siguiente. Una veladura amarilla bajo una azul da verde sin mezclarlas en la paleta. No hay pintura blanca: el blanco es el papel, así que decide dónde están los blancos y pinta alrededor de ellos desde el primer lavado.", "Pinta tres franjas de amarillo, rojo y azul. Cuando sequen, crúzalas con los mismos tres colores y mira las nueve mezclas. Después pinta un cielo azul dejando una nube de papel sin tocar."],
+    draw(k, L) {
+      k.op("multiply"); [["#f7e017b0", 0], ["#d81f2a80", 1], ["#1f5fae80", 2]].forEach(([f, i]) => k.rc(22 + i * 38, 30, 34, 110, f).rc(20, 34 + i * 36, 118, 30, f)); k.op();
+      k.rc(185, 30, 118, 110, k.grad(0, 30, 0, 140, "#3c82c8cc", "#3c82c855")).el(245, 72, 30, 14, PAPER, 1).el(226, 80, 20, 12, PAPER, 1).el(265, 82, 18, 10, PAPER, 1);
+      k.tx(L ? "veladuras: capas en seco" : "glazes: layers when dry", 80, 160).tx(L ? "el blanco es el papel" : "the white is the paper", 245, 160);
+    } },
+  { id: "mpencil", tr: "mats",
+    en: ["Graphite pencils", "Graphite pencils go from hard to soft. H pencils are hard and pale, good for light construction lines. B pencils are soft and dark, good for shading: a 2B for almost everything and a 6B for the darkest darks. A pencil drawing looks silvery grey, precise and a little shiny. Sharpen with a knife or a good sharpener, do not drop your pencils because the lead breaks inside, and keep a kneaded eraser to lift light out of a shadow. Use pencil when you are learning, planning or sketching outside, because it forgives everything.", "Draw a strip of five boxes with an HB, a 2B and a 6B, from the lightest to the darkest each one can make. Then draw one egg three times, once with each pencil, and compare them."],
+    es: ["Lápices de grafito", "Los lápices de grafito van de duros a blandos. Los H son duros y pálidos, buenos para líneas de construcción flojas. Los B son blandos y oscuros, buenos para sombrear: un 2B para casi todo y un 6B para los oscuros más oscuros. Un dibujo a lápiz queda gris plateado, preciso y un poco brillante. Afila con cuchilla o con un buen sacapuntas, no dejes caer los lápices porque la mina se rompe por dentro, y ten una goma moldeable para sacar luz de una sombra. Usa el lápiz cuando estés aprendiendo, planeando o bocetando en la calle, porque lo perdona todo.", "Dibuja una tira de cinco casillas con un HB, un 2B y un 6B, de lo más claro a lo más oscuro que dé cada uno. Después dibuja un huevo tres veces, una con cada lápiz, y compáralos."],
+    draw(k, L) {
+      ["4H", "2H", "HB", "2B", "4B", "8B"].forEach((s, i) => k.rc(18 + i * 48, 14, 42, 26, `hsl(0 0% ${88 - i * 15}%)`).tx(s, 39 + i * 48, 53));
+      [[80, 6, 0.5, "#777"], [230, 3, 1.3, "#222"]].forEach(([x, gap, w, col]) => {
+        k.clipEl(x, 118, 42, 42, () => { k.w(w, col); for (let i = -60; i < 70; i += gap) k.ln(x + i - 20, 165, x + i + 50, 72); k.el(x - 14, 102, 11, 9, PAPER, 1); });
+        k.w(1.2).el(x, 118, 42);
+      });
+      k.tx(L ? "HB: líneas claras" : "HB: light lines", 80, 180).tx(L ? "6B: sombras oscuras" : "6B: dark shadows", 230, 180);
+    } },
+  { id: "mcharcoal", tr: "mats",
+    en: ["Charcoal and chalks", "Charcoal is burnt wood. It makes deep velvet blacks very fast and covers big areas with the side of the stick, so it is the best tool for big, bold drawings and for studying light and shadow. You blend it with a finger or a paper stump, and you draw the lights back with a kneaded eraser. Sanguine and white chalk work the same way on toned paper. Charcoal smudges at a touch, so work from the top down and keep your hand off the paper. Spray fixative outdoors when you finish, and store the drawings with a sheet of paper between them.", "On a big sheet, cover a square with charcoal and draw an apple in it only by erasing the lights. Then draw the same apple on grey or brown paper, with charcoal for the darks and white chalk for the lights."],
+    es: ["Carboncillo y tizas", "El carboncillo es madera quemada. Da negros profundos y aterciopelados muy deprisa y cubre zonas grandes con el canto de la barra, así que es la mejor herramienta para dibujos grandes y atrevidos y para estudiar la luz y la sombra. Se difumina con un dedo o con un difumino, y las luces se dibujan de vuelta con una goma moldeable. La sanguina y la tiza blanca funcionan igual sobre papel de color. El carboncillo se emborrona con rozarlo, así que trabaja de arriba abajo y no apoyes la mano en el papel. Echa fijador al aire libre cuando termines, y guarda los dibujos con una hoja de papel entre ellos.", "En una hoja grande, cubre un cuadrado con carboncillo y dibuja dentro una manzana solo borrando las luces. Después dibuja la misma manzana en papel gris o marrón, con carboncillo para los oscuros y tiza blanca para las luces."],
+    draw(k, L) {
+      k.rc(20, 20, 120, 120, "#2a2622").el(80, 84, 34, 32, k.rad(80, 84, 34, "#ece6da", "#4d4842", -12, -12), 1).w(3, "#2a2622").ln(80, 54, 84, 42);
+      k.rc(180, 20, 120, 120, "#b9a184").el(240, 84, 34, 32, "#2a2622", 1).clipEl(240, 84, 34, 32, () => k.el(231, 75, 34, 32, "#b9a184", 1)).el(226, 70, 11, 8, "#fff", 1).w(3, "#2a2622").ln(240, 54, 244, 42);
+      k.tx(L ? "dibujar borrando" : "drawing by erasing", 80, 158).tx(L ? "papel de color:" : "toned paper:", 240, 158).tx(L ? "carbón y tiza blanca" : "charcoal and white chalk", 240, 172);
+    } },
+  { id: "mcolpencil", tr: "mats",
+    en: ["Coloured pencils", "Coloured pencils are slow and exact. The colour is built in light layers, one over another, with a sharp point and small strokes. You mix by layering: yellow under blue gives green. Press hard only in the last layer, because the wax fills the paper and nothing more will stick after that. The result is soft, luminous and detailed, like a quiet illustration. Keep the points sharp, do not drop the pencils and keep them away from heat. Use them when you have time and want control, or to add colour to a pencil sketch.", "Draw three small circles and fill each with two colours in layers: yellow and blue, yellow and red, red and blue. Then colour a leaf with at least three layers, the lightest colour first."],
+    es: ["Lápices de color", "Los lápices de color son lentos y exactos. El color se construye en capas suaves, una sobre otra, con la punta afilada y trazos pequeños. Se mezcla por capas: amarillo debajo de azul da verde. Aprieta fuerte solo en la última capa, porque la cera llena el papel y después ya no agarra nada más. El resultado es suave, luminoso y detallado, como una ilustración tranquila. Ten las puntas afiladas, no dejes caer los lápices y guárdalos lejos del calor. Úsalos cuando tengas tiempo y quieras control, o para dar color a un boceto a lápiz.", "Dibuja tres círculos pequeños y rellena cada uno con dos colores por capas: amarillo y azul, amarillo y rojo, rojo y azul. Después colorea una hoja con tres capas al menos, el color más claro primero."],
+    draw(k, L) {
+      [["#f2cf00cc", "#1f5faeaa", "verde", "green"], ["#f2cf00cc", "#d81f2aaa", "naranja", "orange"], ["#d81f2aaa", "#1f5faeaa", "violeta", "violet"]].forEach(([a, b, s, e], j) => {
+        const x = 60 + j * 100;
+        k.clipEl(x, 85, 40, 40, () => { k.w(2.4, a); for (let i = -50; i < 60; i += 5) k.ln(x + i - 30, 130, x + i + 30, 40); k.w(2.4, b); for (let i = -50; i < 60; i += 5) k.ln(x + i + 30, 130, x + i - 30, 40); });
+        k.w(1).el(x, 85, 40).tx(L ? s : e, x, 144, 11);
+      });
+      k.tx(L ? "capas suaves, la más clara primero" : "light layers, the lightest first", 160, 176, 11);
+    } },
+  { id: "hands", tr: "body",
+    en: ["Hands", "A hand is easier if you start with a mitten: a flat box for the palm, one shape for the four fingers together and a wedge for the thumb. Then split the mitten into four fingers, each with three parts that get shorter towards the tip. The knuckles sit on a curve, not on a straight line, and the middle finger is the longest.", "Draw your own free hand five times as a mitten, in different positions. Then draw it five more times with the fingers split. Finish with one hand holding a pencil."],
+    es: ["Manos", "Una mano es más fácil si empiezas por una manopla: una caja plana para la palma, una sola forma para los cuatro dedos juntos y una cuña para el pulgar. Después parte la manopla en cuatro dedos, cada uno con tres partes que se acortan hacia la punta. Los nudillos van sobre una curva, no sobre una recta, y el dedo corazón es el más largo.", "Dibuja cinco veces tu mano libre como manopla, en posturas distintas. Después dibújala cinco veces más con los dedos separados. Termina con una mano que sujeta un lápiz."],
+    draw(k, L) {
+      k.w(1.5).pg("#fff", 40, 85, 92, 85, 88, 32, 48, 36).pg(C1, 40, 85, 92, 85, 92, 140, 40, 140).pg(C2, 92, 100, 116, 74, 122, 90, 92, 130);
+      [40, 50, 46, 34].forEach((h, i) => { const x = 191 + i * 13; k.rc(x, 85 - h, 11, h, "#fff").rc(x, 85 - h, 11, h).ln(x, 85 - h * 0.62, x + 11, 85 - h * 0.62).ln(x, 85 - h * 0.3, x + 11, 85 - h * 0.3); });
+      k.pg(C1, 190, 85, 242, 85, 242, 140, 190, 140).pg(C2, 242, 100, 266, 74, 272, 90, 242, 130).w(1.2, "#a33").cv(186, 82, 216, 70, 248, 84);
+      k.tx(L ? "1 manopla" : "1 mitten", 70, 165, 11).tx(L ? "2 dedos en tres partes" : "2 fingers in three parts", 225, 165, 11);
+    } },
+  { id: "feet", tr: "body",
+    en: ["Feet", "From the side a foot is a wedge: high at the ankle and flat at the toes, with a ball for the heel behind. From the front it is a short wedge coming at you, with the big toe on the inside. The inner ankle bone sits higher than the outer one. Draw the wedge first and the toes last, as one block with the big toe apart.", "Take off a shoe and draw your foot from the side, from the front and from above, wedge first. Then draw your shoe from the same three sides: a shoe is the same wedge with a thicker sole."],
+    es: ["Pies", "De lado un pie es una cuña: alta en el tobillo y plana en los dedos, con una bola para el talón detrás. De frente es una cuña corta que viene hacia ti, con el dedo gordo por dentro. El hueso interior del tobillo está más alto que el exterior. Dibuja primero la cuña y los dedos al final, como un bloque con el dedo gordo aparte.", "Quítate un zapato y dibuja tu pie de lado, de frente y desde arriba, empezando por la cuña. Después dibuja tu zapato desde los mismos tres lados: un zapato es la misma cuña con una suela más gruesa."],
+    draw(k, L) {
+      k.w(0.7, "#a33").ln(25, 125, 170, 125);
+      k.w(1.5).pg(C1, 40, 125, 150, 125, 150, 112, 72, 60, 48, 60).el(47, 112, 13, 13, C2).ln(120, 104, 120, 125).ln(132, 107, 132, 125).ln(142, 110, 142, 125);
+      k.el(240, 100, 22, 44, C1); [0, 1, 2, 3, 4].forEach((i) => k.el(223 + i * 8.5, 50 + i * i * 1.6, i ? 4 : 6, i ? 5 : 8, "#fff"));
+      k.tx(L ? "de lado: una cuña" : "from the side: a wedge", 95, 150, 11).tx(L ? "desde arriba" : "from above", 240, 165, 11);
+    } },
+  { id: "manwoman", tr: "body", tool: "pose",
+    en: ["Men and women", "The skeleton is almost the same, and the difference is in the widths. In most men the shoulders are clearly wider than the hips, the waist is low and the lines are straighter and more angular. In most women the hips are about as wide as the shoulders, the waist is higher and narrower and the lines are rounder. Real people are all different, so look at each person before you draw.", "Draw two simple figures side by side using only a head, a chest box and a hips box: one with wide shoulders, one with wide hips. Then sketch five people you see today and notice which box is wider in each."],
+    es: ["Hombres y mujeres", "El esqueleto es casi el mismo, y la diferencia está en las anchuras. En la mayoría de los hombres los hombros son claramente más anchos que las caderas, la cintura es baja y las líneas son más rectas y angulosas. En la mayoría de las mujeres las caderas son casi tan anchas como los hombros, la cintura es más alta y estrecha y las líneas son más redondas. Las personas reales son todas distintas, así que mira a cada una antes de dibujar.", "Dibuja dos figuras simples, una junto a otra, solo con una cabeza, una caja para el pecho y otra para las caderas: una con hombros anchos y otra con caderas anchas. Después boceta a cinco personas que veas hoy y fíjate en qué caja es más ancha en cada una."],
+    draw(k, L) {
+      [[85, 30, 19, 17, 98], [235, 22, 25, 12, 88]].forEach(([x, sh, hp, ws, wy], j) => {
+        k.w(1.5).el(x, 30, 10, 12).pg(C1, x - sh, 50, x + sh, 50, x + ws, wy, x - ws, wy).pg(C2, x - ws, wy, x + ws, wy, x + hp, 122, x - hp, 122);
+        k.ln(x - hp + 5, 122, x - 8, 172).ln(x + hp - 5, 122, x + 8, 172).ln(x - sh, 52, x - sh - 5, 112).ln(x + sh, 52, x + sh + 5, 112);
+        k.w(2, "#d83a34"); j ? k.ln(x - hp, 128, x + hp, 128) : k.ln(x - sh, 44, x + sh, 44);
+      });
+      k.tx(L ? "hombros más anchos" : "wider shoulders", 85, 186, 11).tx(L ? "caderas como los hombros" : "hips as wide as shoulders", 235, 186, 11);
+    } },
+  { id: "balance", tr: "action", tool: "pose",
+    en: ["Balance and weight", "A standing figure does not fall because its weight is over its feet. Drop a vertical line from the pit of the neck: it lands on the foot that carries the weight, or between the two feet. When one leg carries the weight, the hip on that side goes up and the shoulders tilt the other way. That opposite tilt is what makes a pose look relaxed and natural.", "Stand in front of a mirror with your weight on one leg and look at your hips and your shoulders. Draw that pose with a line for the shoulders, a line for the hips and the vertical line. Then pose the mannequin the same way and draw it."],
+    es: ["Equilibrio y peso", "Una figura de pie no se cae porque su peso está sobre sus pies. Baja una línea vertical desde el hueco del cuello: cae en el pie que carga el peso, o entre los dos pies. Cuando una pierna carga el peso, la cadera de ese lado sube y los hombros se inclinan al revés. Esa inclinación contraria es lo que hace que una pose parezca relajada y natural.", "Ponte ante un espejo con el peso en una pierna y mira tus caderas y tus hombros. Dibuja esa pose con una línea para los hombros, otra para las caderas y la línea vertical. Después pon el muñeco igual y dibújalo."],
+    draw(k, L) {
+      k.w(1, "#d83a34").ln(86, 44, 86, 174).ln(246, 46, 246, 174);
+      k.w(1.5).el(90, 28, 10).cv(88, 46, 96, 75, 90, 104).ln(82, 100, 86, 172).ln(102, 108, 112, 140, 118, 170).ln(68, 52, 62, 96).ln(112, 44, 120, 90);
+      k.w(3).ln(68, 52, 112, 44).ln(76, 98, 104, 108);
+      k.w(1.5).el(250, 34, 10).ln(244, 48, 222, 105).ln(222, 105, 206, 172).ln(222, 105, 226, 172).ln(244, 52, 270, 78).ln(244, 52, 262, 92);
+      k.tx(L ? "✓ en equilibrio" : "✓ balanced", 90, 188, 11).tx(L ? "✗ se cae" : "✗ falling", 232, 188, 11);
+    } },
+  { id: "fight", tr: "action", tool: "pose",
+    en: ["Fights and action", "In a fight each body is one strong curve. The one who hits leans into the blow, and the whole body pushes in the same direction as the fist or the foot. The one who is hit bends away from it. Draw the two lines of action first, make them push against each other, and exaggerate them more than feels right.", "Set the mannequin to PUNCH, KICK and GUARD and draw each pose in one minute, line of action first. Then draw two figures together: one hitting and one receiving. Use the photos in PICTURES, FIGHTS for five more."],
+    es: ["Peleas y acción", "En una pelea cada cuerpo es una sola curva fuerte. El que pega se echa sobre el golpe, y todo el cuerpo empuja en la misma dirección que el puño o el pie. El que recibe se dobla para alejarse. Dibuja primero las dos líneas de acción, haz que empujen una contra otra, y exagéralas más de lo que te parezca correcto.", "Pon el muñeco en PUÑETAZO, PATADA y GUARDIA y dibuja cada pose en un minuto, empezando por la línea de acción. Después dibuja dos figuras juntas: una que pega y otra que recibe. Usa las fotos de IMÁGENES, PELEAS para cinco más."],
+    draw(k, L) {
+      k.w(3, "#d83a34").cv(60, 162, 70, 90, 130, 52).cv(238, 165, 226, 105, 252, 52);
+      k.w(1.6).el(134, 42, 9).ln(122, 62, 176, 66).ln(118, 64, 95, 82).ln(78, 120, 50, 168).ln(78, 120, 102, 166);
+      k.el(255, 42, 9).ln(246, 62, 224, 48).ln(246, 62, 272, 80).ln(231, 120, 216, 168).ln(231, 120, 256, 166);
+      k.w(1.2); for (let a = 0; a < 6.2; a += 0.785) k.ln(192 + Math.cos(a) * 7, 62 + Math.sin(a) * 7, 192 + Math.cos(a) * 16, 62 + Math.sin(a) * 16);
+      k.ln(8, 60, 44, 62).ln(4, 76, 40, 78).ln(10, 92, 42, 93);
+      k.tx(L ? "empuja" : "pushes", 80, 186, 11).tx(L ? "recibe" : "receives", 238, 186, 11);
+    } },
+  { id: "objects", tr: "action",
+    en: ["Everyday objects", "Any object is a few simple solids put together. A mug is a cylinder with a handle, a bottle is a cylinder with a cone and a small cylinder on top, a book is a flat box and a car is two boxes on four cylinders. Draw the solids lightly first, as if the object were made of glass, and only then the real outline on top.", "Put three things from your table together: something round, something boxy and something tall. Draw each one as its solids, then draw the outline over them. Do the same with a car or a bird from PICTURES."],
+    es: ["Objetos de cada día", "Cualquier objeto son unos pocos sólidos simples juntos. Una taza es un cilindro con asa, una botella es un cilindro con un cono y un cilindro pequeño encima, un libro es una caja plana y un coche son dos cajas sobre cuatro cilindros. Dibuja primero los sólidos, flojito, como si el objeto fuera de cristal, y solo después el contorno real por encima.", "Junta tres cosas de tu mesa: algo redondo, algo con forma de caja y algo alto. Dibuja cada una con sus sólidos y después pasa el contorno por encima. Haz lo mismo con un coche o un pájaro de IMÁGENES."],
+    draw(k, L) {
+      k.w(0.7, "#a33").el(55, 135, 26, 8).el(140, 92, 18, 5).el(140, 62, 7, 3).rc(205, 98, 100, 30).rc(225, 72, 56, 26);
+      k.w(1.8).el(55, 72, 26, 8).ln(29, 72, 29, 135).ln(81, 72, 81, 135).cv(29, 135, 55, 150, 81, 135).cv(81, 86, 106, 100, 81, 118);
+      k.ln(122, 92, 122, 150).ln(158, 92, 158, 150).cv(122, 150, 140, 158, 158, 150).ln(122, 92, 133, 62, 133, 40).ln(158, 92, 147, 62, 147, 40).el(140, 40, 7, 3);
+      k.ln(205, 128, 205, 102, 225, 98, 236, 73, 274, 73, 290, 98, 305, 102, 305, 128, 205, 128).el(230, 130, 11, 11, C2).el(284, 130, 11, 11, C2);
+      k.tx(L ? "taza" : "mug", 55, 172, 11).tx(L ? "botella" : "bottle", 140, 172, 11).tx(L ? "coche" : "car", 255, 172, 11);
+    } },
+  { id: "abody", tr: "anime2", tool: "pose",
+    en: ["Anime bodies", "Anime changes the number of heads. A teenage hero is about six heads tall, with long legs and a slim body, an adult is seven or more, and a chibi is only two or three, with a head as big as the body. Shoulders are narrow, necks are thin, and hands and feet are drawn a little small. Choose the number of heads first and the age of the character is already decided.", "Draw three columns of marks: six heads, four heads and two and a half heads. Build the same character in each one. Use the mannequin in ANIME and CHIBI to check where the knees and the elbows go."],
+    es: ["Cuerpos anime", "El anime cambia el número de cabezas. Un héroe adolescente mide unas seis cabezas, con piernas largas y cuerpo delgado, un adulto mide siete o más, y un chibi mide solo dos o tres, con la cabeza tan grande como el cuerpo. Los hombros son estrechos, los cuellos finos, y las manos y los pies se dibujan un poco pequeños. Elige primero el número de cabezas y la edad del personaje ya está decidida.", "Dibuja tres columnas de marcas: seis cabezas, cuatro cabezas y dos cabezas y media. Construye el mismo personaje en cada una. Usa el muñeco en ANIME y CHIBI para comprobar dónde van las rodillas y los codos."],
+    draw(k, L) {
+      const y = (n) => 14 + n * 26;
+      k.w(0.5, "#a33"); for (let i = 0; i <= 6; i++) k.ln(40, y(i), 140, y(i)).tx(String(i), 30, y(i) + 4);
+      k.w(1.5).el(90, y(0.5), 12, 13).pg(C1, 76, y(1.25), 104, y(1.25), 98, y(2.4), 100, y(3.1), 80, y(3.1), 82, y(2.4));
+      k.ln(84, y(3.1), 86, y(4.6), 88, y(6)).ln(96, y(3.1), 94, y(4.6), 92, y(6)).ln(76, y(1.3), 72, y(2.4), 74, y(3.3)).ln(104, y(1.3), 108, y(2.4), 106, y(3.3));
+      k.el(235, 92, 32, 30, "#fff").el(224, 98, 5, 8, INK).el(246, 98, 5, 8, INK).pg(C1, 220, 122, 250, 122, 254, 150, 216, 150).ln(226, 150, 226, 170).ln(244, 150, 244, 170).ln(220, 127, 208, 145).ln(250, 127, 262, 145);
+      k.tx(L ? "6 cabezas" : "6 heads", 90, 186, 11).tx("chibi: 2½", 235, 186, 11);
+    } },
+  { id: "ahands", tr: "anime2",
+    en: ["Anime hands and feet", "Anime keeps the mitten and throws away the details. A hand is a soft palm and fingers that taper to rounded points, with no knuckles or wrinkles, only one or two short lines where the fingers bend. Feet are simple wedges, and most of the time they are shoes. There are fewer lines, but each one is in the right place: the construction underneath is the same as in a real hand.", "Draw your hand realistically once. Next to it draw it again with half the lines, and again with a quarter of them. Then draw three anime shoes from the side as wedges."],
+    es: ["Manos y pies anime", "El anime se queda con la manopla y tira los detalles. Una mano es una palma blanda y dedos que se afinan hasta puntas redondeadas, sin nudillos ni arrugas, solo una o dos rayitas donde se doblan los dedos. Los pies son cuñas simples, y casi siempre son zapatos. Hay menos líneas, pero cada una está en su sitio: la construcción de debajo es la misma que en una mano real.", "Dibuja tu mano de forma realista una vez. Al lado dibújala otra vez con la mitad de líneas, y otra con la cuarta parte. Después dibuja tres zapatos anime de lado como cuñas."],
+    draw(k, L) {
+      k.w(1.2); [40, 50, 46, 34].forEach((h, i) => { const x = 41 + i * 13; k.rc(x, 90 - h, 11, h).ln(x, 90 - h * 0.62, x + 11, 90 - h * 0.62).ln(x, 90 - h * 0.3, x + 11, 90 - h * 0.3).ln(x + 2, 96, x + 9, 96); });
+      k.rc(40, 90, 52, 50).pg(null, 92, 104, 114, 80, 120, 94, 92, 134).cv(48, 110, 66, 122, 84, 108).cv(50, 124, 66, 132, 80, 122);
+      k.w(2).el(226, 116, 25, 26, C1); [38, 48, 44, 32].forEach((h, i) => { const x = 204 + i * 11; k.pg("#fff", x, 96, x + 10, 96, x + 7, 96 - h, x + 3, 96 - h); });
+      k.pg(C1, 250, 106, 268, 84, 273, 94, 252, 128);
+      k.tx(L ? "real: muchas líneas" : "real: many lines", 75, 165, 11).tx(L ? "anime: pocas, bien puestas" : "anime: few, well placed", 235, 165, 11);
+    } },
+  { id: "afight", tr: "anime2", tool: "pose",
+    en: ["Anime fights", "Anime action is a real fight pushed further. The line of action bends more, the fist or the foot that comes at you is drawn much bigger, and hair and clothes fly back against the movement. Speed lines all point to the place of the hit, and a star of short lines marks the impact. Leave empty space in front of the attack so that it has somewhere to go.", "Draw the mannequin's PUNCH pose and push it: more lean, a bigger near fist, hair and clothes flying back. Add speed lines towards the hit. Then do the same with KICK seen from the front."],
+    es: ["Peleas anime", "La acción anime es una pelea real llevada más lejos. La línea de acción se curva más, el puño o el pie que viene hacia ti se dibuja mucho más grande, y el pelo y la ropa vuelan hacia atrás, contra el movimiento. Las líneas de velocidad apuntan todas al sitio del golpe, y una estrella de rayas cortas marca el impacto. Deja espacio vacío delante del ataque para que tenga adónde ir.", "Dibuja la pose PUÑETAZO del muñeco y exagérala: más inclinación, el puño cercano más grande, pelo y ropa volando hacia atrás. Añade líneas de velocidad hacia el golpe. Después haz lo mismo con PATADA vista de frente."],
+    draw(k, L) {
+      k.w(0.8); for (let i = 0; i < 30; i++) { const a = i * 0.2094, r = 62 + (i % 3) * 14; k.ln(215 + Math.cos(a) * r, 80 + Math.sin(a) * r, 215 + Math.cos(a) * 260, 80 + Math.sin(a) * 260); }
+      const star = []; for (let i = 0; i < 16; i++) { const a = i * 0.3927, r = i % 2 ? 12 : 27; star.push(215 + Math.cos(a) * r, 80 + Math.sin(a) * r); }
+      k.w(1.5).pg("#ffd23f", ...star);
+      k.w(3, "#d83a34").cv(40, 172, 70, 112, 150, 88);
+      k.w(1.8).el(152, 76, 10, 10, "#fff").ln(160, 88, 184, 82).el(194, 80, 13, 13, "#fff").ln(140, 94, 114, 112).ln(76, 136, 40, 174).ln(76, 136, 108, 172).ln(144, 70, 120, 58).ln(143, 76, 118, 70);
+      k.rc(60, 176, 200, 14, PAPER).tx(L ? "todo apunta al golpe" : "everything points to the hit", 160, 187, 11);
+    } },
+  { id: "mink", tr: "mats2",
+    en: ["Ink and markers", "Ink does not erase, and that is its lesson: you look more and you draw less. A fineliner gives an even line, a brush pen gives a line that swells and thins with pressure, and a dip pen gives the liveliest line of all. Tones are made with hatching, with dots or with ink thinned with water. Markers give flat, bright colour for comics and design, and they bleed through thin paper. An ink drawing looks crisp, black and decided. Always put the cap back on, store markers lying flat, and wash pens and brushes with water before the ink dries.", "Draw the same mug three times directly in ink, with no pencil first: once with lines only, once with hatching for the shadow, and once with a brush pen or a wet brush for the shadow."],
+    es: ["Tinta y rotuladores", "La tinta no se borra, y esa es su lección: miras más y dibujas menos. Un rotulador calibrado da una línea uniforme, un rotulador pincel da una línea que engorda y adelgaza con la presión, y una plumilla da la línea más viva de todas. Los tonos se hacen con trama, con puntos o con tinta rebajada con agua. Los rotuladores dan color plano y vivo para cómic y diseño, y traspasan el papel fino. Un dibujo a tinta queda nítido, negro y decidido. Pon siempre el capuchón, guarda los rotuladores tumbados, y lava plumillas y pinceles con agua antes de que la tinta se seque.", "Dibuja la misma taza tres veces directamente a tinta, sin lápiz antes: una solo con líneas, otra con trama para la sombra, y otra con rotulador pincel o pincel húmedo para la sombra."],
+    draw(k, L) {
+      k.w(1.5).ln(20, 22, 140, 22).pg(INK, 180, 23, 240, 15, 300, 23, 240, 27);
+      k.tx(L ? "calibrado: línea igual" : "fineliner: even line", 80, 40).tx(L ? "pincel: engorda y adelgaza" : "brush pen: swells and thins", 240, 42);
+      [60, 160, 260].forEach((x, j) => {
+        if (j === 1) k.clipEl(x, 110, 34, 34, () => { k.w(1); for (let i = 0; i < 70; i += 5) k.ln(x + i - 10, 150, x + i + 30, 70); });
+        if (j === 2) k.el(x, 110, 34, 34, "#3a3632", 1).clipEl(x, 110, 34, 34, () => k.el(x - 12, 100, 34, 34, PAPER, 1));
+        k.w(1.8).el(x, 110, 34);
+      });
+      k.tx(L ? "línea" : "line", 60, 164, 11).tx(L ? "trama" : "hatching", 160, 164, 11).tx(L ? "pincel" : "brush", 260, 164, 11);
+    } },
+  { id: "mpaints", tr: "mats2",
+    en: ["Watercolour, gouache and acrylic", "Watercolour is transparent: it glows, it is light to carry and it dries in minutes, but you cannot cover a mistake. Gouache is opaque watercolour: flat, matte and velvety, it covers what is under it and can be wetted again, so it is perfect for illustration and for learning to paint. Acrylic is opaque and plastic: it dries fast and for ever, so you can paint layer over layer on almost anything. Never leave a brush standing in the water. Wash acrylic out before it dries or the brush is lost. Reshape the tip with your fingers, let brushes dry lying flat, and close the tubes well.", "Paint the same apple three times, with any paints you have: once thin and transparent so the paper shows, once flat and opaque, and once thick with visible strokes. Write next to each one how long it took to dry."],
+    es: ["Acuarela, gouache y acrílico", "La acuarela es transparente: brilla, pesa poco y seca en minutos, pero no puedes tapar un error. El gouache es acuarela opaca: plano, mate y aterciopelado, tapa lo que tiene debajo y se puede volver a mojar, así que es perfecto para ilustración y para aprender a pintar. El acrílico es opaco y plástico: seca rápido y para siempre, así que puedes pintar capa sobre capa en casi cualquier cosa. Nunca dejes un pincel de pie en el agua. Lava el acrílico antes de que seque o el pincel se pierde. Devuelve la forma a la punta con los dedos, deja secar los pinceles tumbados, y cierra bien los tubos.", "Pinta la misma manzana tres veces, con las pinturas que tengas: una fina y transparente para que se vea el papel, otra plana y opaca, y otra gruesa con las pinceladas a la vista. Apunta junto a cada una cuánto tardó en secar."],
+    draw(k, L) {
+      k.w(2.5).ln(15, 60, 60, 82, 110, 58, 160, 84, 210, 58, 260, 84, 305, 62);
+      k.rc(25, 35, 80, 75, "#286ebe66").rc(120, 35, 80, 75, "#3f7fc4").rc(215, 35, 80, 75, "#2f66a8");
+      [["#5d8fd0", 46], ["#234f86", 62], ["#6b9bd8", 78], ["#1f4577", 94]].forEach(([f, y]) => k.w(9, f).ln(224, y, 286, y - 4));
+      k.tx(L ? "acuarela" : "watercolour", 65, 128, 11).tx("gouache", 160, 128, 11).tx(L ? "acrílico" : "acrylic", 255, 128, 11);
+      k.tx(L ? "transparente" : "transparent", 65, 144).tx(L ? "opaco y mate" : "opaque and matte", 160, 144).tx(L ? "opaco, con relieve" : "opaque, with texture", 255, 144);
+    } },
+  { id: "mpaper", tr: "mats2",
+    en: ["Paper, and what to use when", "The paper matters as much as the tool. Smooth paper is for ink, markers and fine pencil. Paper with some grain holds pencil, charcoal and pastel. Thick watercolour paper, 300 grams, takes water without wrinkling. For a quick sketch in the street take a pen or a soft pencil and a small sketchbook. For a study of light take charcoal. For a calm afternoon take watercolour or coloured pencils. For a picture to hang take gouache or acrylic. Keep finished drawings flat, dry and away from the sun, and write the date on each one.", "Take three different papers, even printer paper and wrapping paper, and try every tool you own on each one: a line, a patch of shadow and a wet stroke. Keep the sheets as your own chart of what works on what."],
+    es: ["El papel, y qué usar cuándo", "El papel importa tanto como la herramienta. El papel liso es para tinta, rotuladores y lápiz fino. El papel con algo de grano agarra el lápiz, el carboncillo y el pastel. El papel grueso de acuarela, de 300 gramos, aguanta el agua sin arrugarse. Para un boceto rápido en la calle lleva un boli o un lápiz blando y un cuaderno pequeño. Para un estudio de luz lleva carboncillo. Para una tarde tranquila lleva acuarela o lápices de color. Para un cuadro que colgar usa gouache o acrílico. Guarda los dibujos terminados planos, secos y lejos del sol, y pon la fecha en cada uno.", "Coge tres papeles distintos, aunque sean folio y papel de envolver, y prueba en cada uno todas las herramientas que tengas: una línea, una mancha de sombra y un trazo mojado. Guarda las hojas como tu propia carta de qué funciona sobre qué."],
+    draw(k, L) {
+      [0, 4.6, 3.1].forEach((s, j) => {
+        const x = 18 + j * 100;
+        k.rc(x, 22, 85, 85, "#f4efe4").w(11, "#444").ln(x + 14, 92, x + 71, 38);
+        if (s) for (let yy = 24; yy < 105; yy += s) for (let xx = x + 2 + ((yy * 7) % 3); xx < x + 84; xx += s) k.el(xx, yy, j * 0.55, j * 0.55, "#f4efe4", 1);
+        k.w(1).rc(x, 22, 85, 85);
+      });
+      k.tx(L ? "liso" : "smooth", 60, 124, 11).tx(L ? "con grano" : "with grain", 160, 124, 11).tx(L ? "grueso, 300 g" : "thick, 300 g", 260, 124, 11);
+      k.tx(L ? "tinta, rotulador" : "ink, markers", 60, 140).tx(L ? "lápiz, carbón, pastel" : "pencil, charcoal, pastel", 160, 140).tx(L ? "acuarela" : "watercolour", 260, 140);
+    } },
+];
+// the lessons go in the order of their groups
+LESSONS.sort((a, b) => TRACKS.findIndex((t) => t[0] === a.tr) - TRACKS.findIndex((t) => t[0] === b.tr));
+// One CC0 picture per lesson, img/<lesson id>.webp: [credit, what to look at, in Spanish]. Sources in img/CREDITS.md.
+const ART = { "lines": [ "Tobias Healing His Father's Blindness. Rembrandt van Rijn, c. 1640–45. The Cleveland Museum of Art, CC0.", "Rembrandt drew this with a pen. Look how the dark places are only many lines close together.", "Rembrandt dibujó esto con pluma. Mira cómo las zonas oscuras son solo muchas líneas muy juntas." ], "forms": [ "Still Life with Sweets. Juan van der Hamen y Léon, 1622. The Cleveland Museum of Art, CC0.", "Find the solids: the round boxes are cylinders, the square ones are boxes, and the glass is a cone on a stem.", "Busca los sólidos: las cajas redondas son cilindros, las cuadradas son cajas, y la copa es un cono sobre un palo." ], "light": [ "Saint Peter Repentant. Georges de La Tour, 1645. The Cleveland Museum of Art, CC0.", "One light in a dark room. Find the lightest spot, the place where the face turns into shadow, and the shadows that the objects throw.", "Una sola luz en un cuarto oscuro. Busca el punto más claro, el sitio donde la cara pasa a la sombra, y las sombras que proyectan los objetos." ], "persp1": [ "The Colonnade of Saint Peter's, Rome, during the Conclave. Hubert Robert, c.1769. The Cleveland Museum of Art, CC0.", "The columns get smaller and closer together as they go away. Follow their tops and their bases with a ruler: the lines meet at one point.", "Las columnas se hacen más pequeñas y más juntas al alejarse. Sigue con una regla sus partes de arriba y sus bases: las líneas se juntan en un punto." ], "persp2": [ "Views of Rome: Forum of Nerva. Giovanni Battista Piranesi, c. 1770. The Cleveland Museum of Art, CC0.", "Look at a building that shows you its corner: its two sides run away in two different directions, and every vertical edge stays vertical.", "Mira un edificio que te enseña su esquina: sus dos lados se alejan en dos direcciones distintas, y todas las aristas verticales siguen verticales." ], "compo": [ "Sudden Shower over Shin-Ōhashi Bridge and Atake. Utagawa Hiroshige, 1857. The Cleveland Museum of Art, CC0.", "The bridge crosses on a diagonal and the far shore sits high, near the top third. The people are small and off centre, and the rain ties everything together.", "El puente cruza en diagonal y la orilla lejana queda alta, cerca del tercio de arriba. La gente es pequeña y no está en el centro, y la lluvia lo une todo." ], "gesture": [ "Sheet of Studies with a Group of Four Figures to the Right. Honoré Daumier, 1850–75. The Cleveland Museum of Art, CC0.", "Daumier drew these people in seconds. There are no faces and no fingers, only what each body is doing.", "Daumier dibujó a esta gente en segundos. No hay caras ni dedos, solo lo que hace cada cuerpo." ], "props": [ "Standing Officer Holding a Boar's Spear. Hendrick Goltzius, 1586. The Cleveland Museum of Art, CC0.", "Measure him with his own head: count how many heads fit from his chin down to his feet.", "Mídelo con su propia cabeza: cuenta cuántas cabezas caben desde la barbilla hasta los pies." ], "scene": [ "Hampstead Heath, Looking Toward Harrow. John Constable, c. 1821. The Cleveland Museum of Art, CC0.", "Squint. There are only three big shapes: a light sky, a dark land and the distance between them. The details are tiny.", "Entorna los ojos. Solo hay tres formas grandes: un cielo claro, una tierra oscura y la lejanía entre los dos. Los detalles son diminutos." ], "hands": [ "Study of Hands. Jean-Auguste-Dominique Ingres, 1842. The Cleveland Museum of Art, CC0.", "Ingres drew the same hands several times before painting them. Look for the box of the palm and the three parts of each finger.", "Ingres dibujó las mismas manos varias veces antes de pintarlas. Busca la caja de la palma y las tres partes de cada dedo." ], "feet": [ "Feet covered in beach sand. Matthew Wheeler matthewwheeler, 2014. Wikimedia Commons, CC0.", "Seen from above, each foot is a long wedge. Look how the big toe stands apart and the small toes sit together.", "Visto desde arriba, cada pie es una cuña larga. Mira cómo el dedo gordo queda aparte y los pequeños van juntos." ], "manwoman": [ "Adam and Eve. Albrecht Dürer, 1504. The Cleveland Museum of Art, CC0.", "Dürer measured many people to draw this pair. Compare the shoulders with the hips in each of them, and see how each one stands with the weight on one leg.", "Durero midió a mucha gente para dibujar esta pareja. Compara los hombros con las caderas en cada uno, y mira cómo cada uno apoya el peso en una pierna." ], "balance": [ "Two Standing Figures (Study for A Game of Billiards). Louis Léopold Boilly, c. 1807. The Cleveland Museum of Art, CC0.", "Two quick studies of people standing. Find the leg that carries the weight in each one, and see where the head sits above it.", "Dos estudios rápidos de gente de pie. Busca la pierna que carga el peso en cada uno, y mira dónde queda la cabeza encima de ella." ], "fight": [ "Stag at Sharkey's. George Bellows, 1909. The Cleveland Museum of Art, CC0.", "Each boxer is one curve pushing against the other. The painter blurred the details so that you feel the movement.", "Cada boxeador es una curva que empuja contra la otra. El pintor emborronó los detalles para que sientas el movimiento." ], "objects": [ "Still Life with Fish, Bread, and Kettle. Luis Meléndez, c. 1772. The Cleveland Museum of Art, CC0.", "Name the solid hidden inside each object on this table: a cylinder, a sphere, a box or a cone.", "Di qué sólido se esconde dentro de cada objeto de esta mesa: un cilindro, una esfera, una caja o un cono." ], "ahead": [ "Manga Boy. Astrid Graeber, 2009. Wikimedia Commons, CC0.", "The eyes sit low on the head and far apart, the nose is a tiny mark and the jaw is a soft V.", "Los ojos quedan bajos en la cabeza y muy separados, la nariz es una marca diminuta y la mandíbula es una V suave." ], "aeyes": [ "Purple Haired Anime Girl. GDJ, 2015. Wikimedia Commons, CC0.", "Thick upper lids, tall irises and the highlights on the same side in both eyes.", "Párpados de arriba gruesos, iris altos y los brillos al mismo lado en los dos ojos." ], "ahair": [ "El Sato Manga kid head. El_Sato, 2008. Wikimedia Commons, CC0.", "Count the clumps: there are only a few, they start from one place and they end in sharp tips.", "Cuenta los mechones: son pocos, salen de un mismo sitio y acaban en puntas afiladas." ], "abody": [ "Manga school boy. JZA, 2012. Wikimedia Commons, CC0.", "Measure the boy with his own head. How many heads tall is he? Look how simple the hands and the shoes are.", "Mide al chico con su propia cabeza. ¿Cuántas cabezas mide? Mira qué simples son las manos y los zapatos." ], "ahands": [ "Anime girl in orange shirt. GDJ, 2015. Wikimedia Commons, CC0.", "Look at her hands and her shoes: very few lines, only the outline.", "Mira sus manos y sus zapatos: muy pocas líneas, solo el contorno." ], "afight": [ "Anime boy sword. パブリックドメインQ: 著作権フリー写真・イラスト, 2016. Wikimedia Commons, CC0.", "Find the line of action from the head to the back foot, and see which way the clothes and the hair move.", "Busca la línea de acción desde la cabeza hasta el pie de atrás, y mira hacia dónde se mueven la ropa y el pelo." ], "ink": [ "The Rhinoceros. Albrecht Dürer, 1515. The Cleveland Museum of Art, CC0.", "Dürer never saw a rhinoceros. Look how the thick outline holds the animal together and the thin lines make the texture inside.", "Durero nunca vio un rinoceronte. Mira cómo el contorno grueso sujeta al animal y las líneas finas hacen la textura de dentro." ], "panels": [ "A Low Tide Pentaptych. Utagawa Kuniyoshi, c. 1830. The Cleveland Museum of Art, CC0.", "Five sheets that work as one long picture. Japanese prints are read from right to left: follow the figures in that order.", "Cinco hojas que funcionan como una sola imagen larga. Las estampas japonesas se leen de derecha a izquierda: sigue a las figuras en ese orden." ], "fore": [ "Study for the Nude Youth over the Prophet Daniel. Michelangelo Buonarroti, 1510–11. The Cleveland Museum of Art, CC0.", "A study for the Sistine ceiling. Look for the parts of the body that come towards you: they are shorter and they overlap what is behind.", "Un estudio para el techo de la Sixtina. Busca las partes del cuerpo que vienen hacia ti: son más cortas y tapan lo que tienen detrás." ], "wheel": [ "The Large Plane Trees (Road Menders at Saint-Rémy). Vincent van Gogh, 1889. The Cleveland Museum of Art, CC0.", "Yellow and orange leaves against blue and violet shadows: complementary colours side by side, each one making the other stronger.", "Hojas amarillas y naranjas contra sombras azules y violetas: colores complementarios uno junto a otro, y cada uno hace más fuerte al otro." ], "value": [ "At the Concert Parisien. Georges Seurat, 1887–88. The Cleveland Museum of Art, CC0.", "No lines at all, only black crayon in lighter and darker patches. The picture works with values alone.", "Ninguna línea, solo lápiz negro en manchas más claras y más oscuras. La imagen funciona solo con valores." ], "warm": [ "Gardener's House at Antibes. Claude Monet, 1888. The Cleveland Museum of Art, CC0.", "Sunlight is warm: pink and orange on the house. The shadows are cool: blue and violet. There is no black anywhere.", "La luz del sol es cálida: rosa y naranja en la casa. Las sombras son frías: azul y violeta. No hay negro en ningún sitio." ], "flats": [ "South Wind, Clear Sky, from Thirty-Six Views of Mount Fuji. Katsushika Hokusai, early 1830s. The Cleveland Museum of Art, CC0.", "A woodblock print is made like digital flats: one block for the line and one block for each flat colour, printed one over another.", "Una estampa en madera se hace como los planos digitales: un taco para la línea y un taco para cada color plano, impresos uno sobre otro." ], "shade": [ "Lorenzaccio. Alphonse Mucha, 1896–1900. The Cleveland Museum of Art, CC0.", "A poster made of line and flat colour. The shadows are a second, darker flat tone, not a smooth blend.", "Un cartel hecho de línea y color plano. Las sombras son un segundo tono plano más oscuro, no un degradado." ], "edges": [ "Portrait of Lisa Colt Curtis. John Singer Sargent, 1898. The Cleveland Museum of Art, CC0.", "Find a hard edge, a soft one and a lost one: look at where the figure meets the background.", "Busca un borde duro, uno suave y uno perdido: mira dónde la figura se junta con el fondo." ], "mix": [ "Still Life with Herrings. Jean-Siméon Chardin, c. 1735. The Cleveland Museum of Art, CC0.", "Very few colours: browns, greys and a little warm orange. Everything belongs together because it was mixed from the same few paints.", "Muy pocos colores: marrones, grises y un poco de naranja cálido. Todo va junto porque salió de las mismas pocas pinturas." ], "blockin": [ "Branch Hill Pond, Hampstead. John Constable, 1828. The Cleveland Museum of Art, CC0.", "Look at the sky and the land as big patches of paint. The small touches of light were put on top at the end.", "Mira el cielo y la tierra como grandes manchas de pintura. Los toques pequeños de luz se pusieron encima al final." ], "strokes": [ "Two Poplars in the Alpilles near Saint-Rémy. Vincent van Gogh, 1889. The Cleveland Museum of Art, CC0.", "Every stroke has a direction: up along the trunks, across the ground and swirling in the sky.", "Cada pincelada tiene una dirección: hacia arriba en los troncos, de lado en el suelo y en remolino en el cielo." ], "wash": [ "Flüelen, from the Lake of Lucerne. Joseph Mallord William Turner, 1845. The Cleveland Museum of Art, CC0.", "Thin washes of colour that fade into one another and into the white paper. Almost nothing is drawn with a line.", "Lavados finos de color que se funden unos con otros y con el blanco del papel. Casi nada está dibujado con línea." ], "wet": [ "Leaping Trout. Winslow Homer, 1889. The Cleveland Museum of Art, CC0.", "The dark background is soft and blurry, as paint is on wet paper. The fish is crisp, as paint is on dry paper.", "El fondo oscuro es suave y borroso, como queda la pintura en papel mojado. El pez es nítido, como queda en papel seco." ], "glaze": [ "Boy with Anchor. Winslow Homer, 1873. The Cleveland Museum of Art, CC0.", "The lightest places are bare paper that Homer painted around. The darks are several layers, one over another.", "Los sitios más claros son papel sin pintar que Homer fue rodeando. Los oscuros son varias capas, una sobre otra." ], "mpencil": [ "Madame Désiré Raoul-Rochette. Jean-Auguste-Dominique Ingres, 1830. The Cleveland Museum of Art, CC0.", "All graphite. The face is finished with soft, careful greys and the dress is only a few fast lines: Ingres chose where to spend his time.", "Todo grafito. La cara está acabada con grises suaves y cuidados y el vestido son solo unas líneas rápidas: Ingres eligió dónde gastar su tiempo." ], "mcharcoal": [ "Gust of Wind on the Poplars. Auguste Allongé, c. 1873–80. The Cleveland Museum of Art, CC0.", "Charcoal makes the big dark masses of the trees in a few strokes, and the lights are the paper left clean or wiped back.", "El carboncillo hace las grandes masas oscuras de los árboles en pocos trazos, y las luces son el papel dejado limpio o vuelto a limpiar." ], "mcolpencil": [ "Study for “In the Woods, Evening”. Alexandre Séon, 1892–94. The Cleveland Museum of Art, CC0.", "Coloured pencils on beige paper. The colour is built with many light strokes, and the paper itself is the middle tone.", "Lápices de color sobre papel beis. El color se construye con muchos trazos suaves, y el propio papel es el tono medio." ], "mink": [ "Cats (recto). Théodule Ribot, 1838–91. The Cleveland Museum of Art, CC0.", "Ink with a pen and a brush. A few black marks are enough for a cat: the pen for the outline and the brush for the dark fur.", "Tinta con pluma y pincel. Unas pocas marcas negras bastan para un gato: la pluma para el contorno y el pincel para el pelo oscuro." ], "mpaints": [ "The Old Market, Cleveland. Frank Wilcox, 1920. The Cleveland Museum of Art, CC0.", "Gouache is opaque, so light colours can sit on top of dark ones, which watercolour cannot do. Look for light touches painted over darker areas.", "El gouache es opaco, así que los colores claros pueden ir encima de los oscuros, cosa que la acuarela no puede. Busca toques claros pintados sobre zonas más oscuras." ], "mpaper": [ "A Young Woman Buying a Pink from a Young Man. Giovanni Battista Piazzetta, c. 1740. The Cleveland Museum of Art, CC0.", "The paper is the middle tone. Black crayon makes the darks, white chalk makes the lights, and half the work is already done by the paper.", "El papel es el tono medio. El lápiz negro hace los oscuros, la tiza blanca hace las luces, y la mitad del trabajo ya la hace el papel." ] };
+// The pictures of the PICTURES tab, img/lib/<file>: { subject: [[file, credit], ...] }
+const LIB = {"people": [["people1.webp", "Fishmonger smiling, Maracaibo street market, Venezuela. Wilfredo Rodríguez (Wilfredor), 2013. Wikimedia Commons, CC0."], ["people2.webp", "Street market in Hanoi, 2003 July 41. Syced, 4 Ju. Wikimedia Commons, CC0."], ["people3.webp", "Car-free Play Street. Jim Griffin, 2020. Wikimedia Commons, CC0."], ["people4.webp", "People waiting buses at Sanmin Road stop board 20220618. 玄史生, 2022. Wikimedia Commons, CC0."], ["people5.webp", "Man playing an acoustic brazilian guitar. Wilfredo Rodríguez (Wilfredor), 2020. Wikimedia Commons, CC0."], ["people6.webp", "Times Square Subway Mezzanine. Bonnachoven. Wikimedia Commons, CC0."], ["people7.webp", "Times Square Subway Station Newsstand. Bonnachoven. Wikimedia Commons, CC0."], ["people8.webp", "Portrait of an Old Man. Hans Memling. Wikimedia Commons, CC0."], ["people9.webp", "Portrait of a Woman. Rembrandt, 1640. Wikimedia Commons, CC0."], ["people10.webp", "Marble portrait head of a woman. Wikimedia Commons, CC0."]], "hands": [["hands1.webp", "Closeup of hand drawing with blue-violet wax crayon. ShyAndroid, 10 F. Wikimedia Commons, CC0."], ["hands2.webp", "Sea beach sand in a hand closeup. freestocks.org from Olsztyn, Poland, 2018. Wikimedia Commons, CC0."], ["hands3.webp", "Holding hands by wall. freestocks.org freestocks, 2016. Wikimedia Commons, CC0."], ["hands4.webp", "Crew 2016-01-10. Crew crew, 2016. Wikimedia Commons, CC0."], ["hands5.webp", "Feet covered in beach sand. Matthew Wheeler matthewwheeler, 2014. Wikimedia Commons, CC0."], ["hands6.webp", "Feet of the photographer on sand. www.Pixel.la Free Stock Photos, 2016. Wikimedia Commons, CC0."]], "poses": [["poses1.webp", "Don Quijote de la Mancha en el Teatro Teresa Carreño, Caracas, Venezuela 3. Theatrical Artwork by Laura Fiorucci. Picture by Wilfredo R, betw. Wikimedia Commons, CC0."], ["poses2.webp", "Ballet tights. AlfrescoBallet, 2024. Wikimedia Commons, CC0."], ["poses3.webp", "Beach asana class, Plage Pereire, Arcachon, 2015. DimiTalen, 2015. Wikimedia Commons, CC0."], ["poses4.webp", "Halasana advanced variation Yoga Plough Pose. Alpine16, 2026. Wikimedia Commons, CC0."], ["poses5.webp", "Skateboarding at San Francisco Pier 7. Kylelovesyou, 2022. Wikimedia Commons, CC0."]], "fights": [["fights1.webp", "Olga Selyanina. Ricco Baroni, 2023. Wikimedia Commons, CC0."], ["fights2.webp", "Karate tournament combat. Miguel Angel Omaña Rojas, 2019. Wikimedia Commons, CC0."], ["fights3.webp", "Karate International tournament. Miguel Angel Omaña Rojas, 2019. Wikimedia Commons, CC0."], ["fights4.webp", "2nd Leonidas Pirgos Fencing Tournament. Alhussain Ahmed and Matthew Baker shake hands at the end of the bout. George E. Koronaios, 2019. Wikimedia Commons, CC0."], ["fights5.webp", "2nd Leonidas Pirgos Fencing Tournament. Mixed feelings for the fencers Pari Filippousi and Nefeli Rodopoulou. George E. Koronaios, 2019. Wikimedia Commons, CC0."]], "birds": [["birds1.webp", "House sparrow (Passer domesticus), Amrum. Hobbyfotowiki, 2019. Wikimedia Commons, CC0."], ["birds2.webp", "Rotkehlchen (März 2025). Romzig, 2025. Wikimedia Commons, CC0."], ["birds3.webp", "Pigeon in London. Sebalston, 2025. Wikimedia Commons, CC0."], ["birds4.webp", "Heron living in the mangrove. Snowpatrol67, 2023. Wikimedia Commons, CC0."], ["birds5.webp", "A duck and her chicks. Komal Sambhudas, 2024. Wikimedia Commons, CC0."], ["birds6.webp", "Sleeping duck on the grass. PxHere, 2017. Wikimedia Commons, CC0."], ["birds7.webp", "Cat is sitting on the wall. Vyshnavi medicharla, 2024. Wikimedia Commons, CC0."], ["birds8.webp", "Cute gray cat sitting in bed. Aleenamustlive, 2026. Wikimedia Commons, CC0."]], "cars": [["cars1.webp", "On-street-parked-car-free2move. Textlover78, 2026. Wikimedia Commons, CC0."], ["cars2.webp", "Peel Street car park York Oct26 01. Malcolmxl5, 2026. Wikimedia Commons, CC0."], ["cars3.webp", "Abandoned Vintage Bedford truck and Classic car. Lkabs, 2026. Wikimedia Commons, CC0."], ["cars4.webp", "Vintage Sedan. Lkabs, 2026. Wikimedia Commons, CC0."], ["cars5.webp", "Holsteiner Ufer in Berlin on 2026-05-13. Shisma, 2026. Wikimedia Commons, CC0."], ["cars6.webp", "Yellow motorcycle parked. Simson Petrol simson_petrol, 2017. Wikimedia Commons, CC0."], ["cars7.webp", "Motorcycle parked inappropriately close to clear zone, RBWH Herston 01. John Robert McPherson, 2026. Wikimedia Commons, CC0."]], "objects": [["objects1.webp", "Teapot. American Pottery Manufacturing Company, 1838. Wikimedia Commons, CC0."], ["objects2.webp", "Teapot. Creator:Earls of Plymouth, circ. Wikimedia Commons, CC0."], ["objects3.webp", "Old women's shoes. Ірина Бучнєва, 2025. Wikimedia Commons, CC0."], ["objects4.webp", "Fruit Bowl. Boston and Sandwich Glass Company, 1880. Wikimedia Commons, CC0."], ["objects5.webp", "Coffee Cup on Modern Table. Genaro35, 2025. Wikimedia Commons, CC0."], ["objects6.webp", "Coffee and recipe on a table. Brigitte Tohm brigittetohm, 2016. Wikimedia Commons, CC0."], ["objects7.webp", "Guitar-1333353440ujZ. Anna Longova, 2013. Wikimedia Commons, CC0."]], "places": [["places1.webp", "Interior of Kitchen Cafe 2025-01-29. Andy Li, 2025. Wikimedia Commons, CC0."], ["places2.webp", "A bench at Hove Park 2026-11-03. Andy Li, 2026. Wikimedia Commons, CC0."], ["places3.webp", "Southern bench by sidewalk, World War Memorial Park, Southbridge, Massachusetts. Peter Cooper Jr., 2024. Wikimedia Commons, CC0."], ["places4.webp", "Blue fishing boat harbour Eretria Euboea Greece. Jebulon, 2016. Wikimedia Commons, CC0."], ["places5.webp", "Fishing boats at Rameswaram fishing port. Rudolph.A.furtado. Wikimedia Commons, CC0."], ["places6.webp", "Herzog-Friedrich-Straße in Innsbruck's Historic Old Town, Austria. Wilfredo Rodríguez (Wilfredor), 2024. Wikimedia Commons, CC0."], ["places7.webp", "An alley in the Old Town in Zwickau. Robert von Oliva (naruciakk), 2022. Wikimedia Commons, CC0."]], "anime": [["anime1.webp", "El Sato Manga kid head. El_Sato, 2008. Wikimedia Commons, CC0."], ["anime2.webp", "Angry anime girl. snoopingasusual, 2017. Wikimedia Commons, CC0."], ["anime3.webp", "Manga Boy. Astrid Graeber, 2009. Wikimedia Commons, CC0."], ["anime4.webp", "Anime girl in orange shirt. GDJ, 2015. Wikimedia Commons, CC0."], ["anime5.webp", "Purple Haired Anime Girl. GDJ, 2015. Wikimedia Commons, CC0."], ["anime6.webp", "Paulliu girl with silver hair. Paulliu. Wikimedia Commons, CC0."], ["anime7.webp", "Bunny girl with purple hair. paulliu, 2016. Wikimedia Commons, CC0."], ["anime8.webp", "Manga school boy. JZA, 2012. Wikimedia Commons, CC0."], ["anime9.webp", "Anime Girl Cola Mateya. GDJ, 2015. Wikimedia Commons, CC0."], ["anime10.webp", "Icecat anime girl. asrafil, 2010. Wikimedia Commons, CC0."], ["anime11.webp", "Chibi anime child. stilg4r, 2012. Wikimedia Commons, CC0."], ["anime12.webp", "Anime boy sword. パブリックドメインQ: 著作権フリー写真・イラスト, 2016. Wikimedia Commons, CC0."], ["anime13.webp", "Elvish-archer. eady, 2010. Wikimedia Commons, CC0."], ["anime14.webp", "Woman knight warrior in armor, holding a sword. FreeSVG.org, 2019. Wikimedia Commons, CC0."], ["anime15.webp", "Cute-girl. bogdan, 2016. Wikimedia Commons, CC0."], ["anime16.webp", "Sylva vector art. Cyastis, 2022. Wikimedia Commons, CC0."], ["anime17.webp", "Kemonomimi rabbit. stilg4r, 2012. Wikimedia Commons, CC0."]]};
+if (typeof module !== "undefined") module.exports = { CORE, kit, TRACKS, LESSONS, ART, LIB };
+</script>
+
+<script id="app">
+"use strict";
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const LS = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem("draw-beta." + k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("draw-beta." + k, JSON.stringify(v)); } catch { /* private mode: nothing is kept */ } },
+};
+// [label, title] for everything with data-t; plain strings are toasts, names and the guiding lines
+const T = {
+  en: {
+    learn: ["LEARN", "Lessons, step by step, from the first line to watercolour"], model: ["PICTURES", "Pictures to draw from: people, animals, cars, places, and your own"], pose: ["MANNEQUIN", "A mannequin of balls and bars you can pose"],
+    theme: ["LOOK", "Change the look: wood, nether, sakura"], lang: ["ES", "Cambiar a español"], help: ["?", "How to use DRAW.Pocket"],
+    notyet: ["NOT YET", "Leave this lesson for later"], other: ["◀ OTHER PICTURE", "Go back and choose another picture"], tolesson: ["◀ BACK TO THE LESSON", "Go back to the lesson you came from"], more: ["MORE", "Show or hide the extra buttons"],
+    flip: ["MIRROR", "Flip the picture left to right, to check your drawing with fresh eyes"], grid: ["GRID", "Draw a grid over the picture, to copy it square by square"], save: ["SAVE", "Save this picture as a PNG file"], print: ["PRINT", "Print the picture, to draw or paint over it"], delown: ["DELETE PHOTO", "Delete this photo of yours from the app"],
+    photo: ["PHOTO", "The picture as it is"], lines: ["LINES", "Only the outlines, like a pencil drawing to trace or copy"], values: ["VALUES", "A few greys, from light to dark: the value study"], blocks: ["BLOCKS", "A few flat colours with their palette: the paint block-in"],
+    level: ["DETAIL"], size: ["SIZE"],
+    ppose: ["POSE", "Next ready-made pose"], pbody: ["BODY", "Next body type: real, comic, anime, chibi"], obj: ["+ OBJECT", "Show the objects you can add: ball, bar, box"], addball: ["BALL", "Add a ball to the scene"], addbar: ["BAR", "Add a bar: drag each end"], addbox: ["BOX", "Add a box, to sit on or to stand for furniture"],
+    del: ["DELETE", "Delete this object"], view: ["VIEW", "Next camera view: three quarters, front, side, from above"], timer: ["TIMER", "Gesture practice: a new random pose every 30, 60 or 120 seconds"], tomodel: ["TO PICTURES", "Send this pose to PICTURES, to get its lines or values"],
+    p_stand: "STAND", p_walk: "WALK", p_run: "RUN", p_sit: "SIT", p_hero: "HERO", p_reach: "REACH", p_crouch: "CROUCH", p_jump: "JUMP", p_punch: "PUNCH", p_kick: "KICK", p_guard: "GUARD", p_tpose: "T POSE",
+    b_real: "REAL", b_comic: "COMIC", b_anime: "ANIME", b_chibi: "CHIBI", v0: "THREE QUARTERS", v1: "FRONT", v2: "SIDE", v3: "FROM ABOVE",
+    c_people: "PEOPLE", c_hands: "HANDS AND FEET", c_poses: "BODIES AND POSES", c_fights: "FIGHTS", c_birds: "BIRDS AND ANIMALS", c_cars: "CARS AND STREET", c_objects: "OBJECTS", c_places: "PLACES", c_anime: "ANIME", c_masters: "MASTERS", c_mine: "MY PHOTOS", c_pose: "MANNEQUIN",
+    mt_cat: "1. What do you want to draw today?", mt_pick: "2. Choose a picture.", mt_mine: "2. Choose one of your photos, or add a new one.", mt_mode: "3. Choose what to get: LINES to draw, VALUES to shade, BLOCKS to paint.", mt_go: "4. Move DETAIL until you like it, then copy it on your paper.",
+    backcats: "◀ ALL SUBJECTS", addphoto: "+ ADD PHOTO", pt_drag: "Drag a ball to move that part. Drag the empty space to turn around.", pt_prop: "Drag the object into place. Change its size or delete it below.",
+    begin: "▶ START HERE", cont: "▶ CONTINUE", allfinished: "★ ALL LESSONS DONE", s_idea: "1. The idea", s_real: "2. A real one: what to look at", s_paper: "3. Your turn, on paper", s_done: "4. Done?", d_tip: "If you like, keep a photo of your drawing here. It stays on this device and you can skip it.", d_cam: "📷 TAKE A PHOTO", d_up: "🖼 UPLOAD A PHOTO", d_cam_t: "Take a photo of your drawing with the camera", d_up_t: "Choose a photo of your drawing from this device", d_del: "Delete this photo of your drawing? It cannot be undone.", d_del_t: "Your drawing. Tap to delete it", d_gone: "Photo deleted", d_kept: "Your drawing is kept with this lesson", doneq: "Have you done the exercise on paper? If yes, press the green button and we go to the next lesson.",
+    next: "NEXT ▶", yesdone: "✓ YES, DONE", back: "◀ LESSONS", usemodel: "DRAW FROM THIS PICTURE", tool_pose: "OPEN THE MANNEQUIN", tool_model: "OPEN THIS PICTURE, READY",
+    saved: "Saved", badphoto: "That file is not a picture I can open", kept: "Kept in MY PHOTOS", notkept: "Opened, but this browser would not let me keep it", owndel: "Photo deleted", deleted: "Object deleted", added: "Added: drag it into place",
+    gridoff: "Grid off", mirror: "Mirrored", toff: "Timer off", tsec: " s per pose", lessondone: "Lesson done", alldone: "That was the last lesson. Well done!", colours: " colours", greys: " greys",
+  },
+  es: {
+    learn: ["APRENDER", "Lecciones, paso a paso, de la primera línea a la acuarela"], model: ["IMÁGENES", "Imágenes para dibujar: personas, animales, coches, lugares, y las tuyas"], pose: ["MUÑECO", "Un muñeco de bolas y barras que puedes hacer posar"],
+    theme: ["TEMA", "Cambiar el aspecto: madera, nether, sakura"], lang: ["EN", "Switch to English"], help: ["?", "Cómo usar DRAW.Pocket"],
+    notyet: ["AÚN NO", "Dejar esta lección para luego"], other: ["◀ OTRA IMAGEN", "Volver para elegir otra imagen"], tolesson: ["◀ VOLVER A LA LECCIÓN", "Volver a la lección de la que vienes"], more: ["MÁS", "Mostrar u ocultar los botones extra"],
+    flip: ["ESPEJO", "Voltear la imagen de izquierda a derecha, para revisar tu dibujo con ojos nuevos"], grid: ["CUADRÍCULA", "Dibujar una cuadrícula sobre la imagen, para copiarla cuadro a cuadro"], save: ["GUARDAR", "Guardar esta imagen como archivo PNG"], print: ["IMPRIMIR", "Imprimir la imagen, para dibujar o pintar encima"], delown: ["BORRAR FOTO", "Borrar de la app esta foto tuya"],
+    photo: ["FOTO", "La imagen tal cual"], lines: ["LÍNEAS", "Solo los contornos, como un dibujo a lápiz para calcar o copiar"], values: ["VALORES", "Unos pocos grises, de claro a oscuro: el estudio de valor"], blocks: ["MANCHAS", "Unos pocos colores planos con su paleta: el manchado de la pintura"],
+    level: ["DETALLE"], size: ["TAMAÑO"],
+    ppose: ["POSE", "Siguiente pose preparada"], pbody: ["CUERPO", "Siguiente tipo de cuerpo: real, cómic, anime, chibi"], obj: ["+ OBJETO", "Mostrar los objetos que puedes añadir: bola, barra, caja"], addball: ["BOLA", "Añadir una bola a la escena"], addbar: ["BARRA", "Añadir una barra: arrastra cada extremo"], addbox: ["CAJA", "Añadir una caja, para sentarse o para hacer de mueble"],
+    del: ["BORRAR", "Borrar este objeto"], view: ["VISTA", "Siguiente vista de cámara: tres cuartos, frente, lado, desde arriba"], timer: ["CRONO", "Práctica de gesto: una pose al azar cada 30, 60 o 120 segundos"], tomodel: ["A IMÁGENES", "Enviar esta pose a IMÁGENES, para sacar sus líneas o valores"],
+    p_stand: "DE PIE", p_walk: "ANDAR", p_run: "CORRER", p_sit: "SENTADO", p_hero: "HÉROE", p_reach: "ALCANZAR", p_crouch: "AGACHADO", p_jump: "SALTO", p_punch: "PUÑETAZO", p_kick: "PATADA", p_guard: "GUARDIA", p_tpose: "POSE EN T",
+    b_real: "REAL", b_comic: "CÓMIC", b_anime: "ANIME", b_chibi: "CHIBI", v0: "TRES CUARTOS", v1: "FRENTE", v2: "LADO", v3: "DESDE ARRIBA",
+    c_people: "PERSONAS", c_hands: "MANOS Y PIES", c_poses: "CUERPOS Y POSES", c_fights: "PELEAS", c_birds: "PÁJAROS Y ANIMALES", c_cars: "COCHES Y CALLE", c_objects: "OBJETOS", c_places: "LUGARES", c_anime: "ANIME", c_masters: "MAESTROS", c_mine: "MIS FOTOS", c_pose: "MUÑECO",
+    mt_cat: "1. ¿Qué quieres dibujar hoy?", mt_pick: "2. Elige una imagen.", mt_mine: "2. Elige una de tus fotos, o añade una nueva.", mt_mode: "3. Elige qué sacar: LÍNEAS para dibujar, VALORES para sombrear, MANCHAS para pintar.", mt_go: "4. Mueve DETALLE hasta que te guste y cópialo en tu papel.",
+    backcats: "◀ TODOS LOS TEMAS", addphoto: "+ AÑADIR FOTO", pt_drag: "Arrastra una bola para mover esa parte. Arrastra el fondo vacío para girar.", pt_prop: "Arrastra el objeto a su sitio. Abajo cambias su tamaño o lo borras.",
+    begin: "▶ EMPIEZA AQUÍ", cont: "▶ SEGUIR", allfinished: "★ TODAS LAS LECCIONES HECHAS", s_idea: "1. La idea", s_real: "2. Una de verdad: en qué fijarte", s_paper: "3. Te toca, en papel", s_done: "4. ¿Hecho?", d_tip: "Si quieres, guarda aquí una foto de tu dibujo. Se queda en este dispositivo y te lo puedes saltar.", d_cam: "📷 HACER UNA FOTO", d_up: "🖼 SUBIR UNA FOTO", d_cam_t: "Haz una foto de tu dibujo con la cámara", d_up_t: "Elige una foto de tu dibujo de este dispositivo", d_del: "¿Borrar esta foto de tu dibujo? No se puede deshacer.", d_del_t: "Tu dibujo. Toca para borrarlo", d_gone: "Foto borrada", d_kept: "Tu dibujo queda guardado en esta lección", doneq: "¿Has hecho el ejercicio en papel? Si es que sí, pulsa el botón verde y vamos a la lección siguiente.",
+    next: "SIGUIENTE ▶", yesdone: "✓ SÍ, HECHO", back: "◀ LECCIONES", usemodel: "DIBUJAR A PARTIR DE ESTA IMAGEN", tool_pose: "ABRIR EL MUÑECO", tool_model: "ABRIR ESTA IMAGEN, YA PREPARADA",
+    saved: "Guardado", badphoto: "Ese archivo no es una imagen que pueda abrir", kept: "Guardada en MIS FOTOS", notkept: "Abierta, pero este navegador no me deja guardarla", owndel: "Foto borrada", deleted: "Objeto borrado", added: "Añadido: arrástralo a su sitio",
+    gridoff: "Sin cuadrícula", mirror: "En espejo", toff: "Crono apagado", tsec: " s por pose", lessondone: "Lección hecha", alldone: "Era la última lección. ¡Muy bien!", colours: " colores", greys: " grises",
+  },
+};
+const HELP = {
+  en: [
+    ["DRAW.Pocket", "This app teaches you to sketch, draw and colour, and you do the drawing on paper. It has three parts, on the buttons at the bottom. In each one a line of text tells you what to do next."],
+    ["LEARN", "Press the big green button and follow the lessons in order. Each lesson has four steps: the idea with a drawing, a real picture with what to look at, an exercise for your paper, and a last step where you say it is done. The green button always takes you forward."],
+    ["PICTURES", "Choose a subject (people, hands and feet, poses, fights, birds and animals, cars, objects, places, anime, or the masters of the lessons), then a picture. MY PHOTOS keeps the photos you add, on this device only. With a picture open, LINES gives its outlines, VALUES a few greys and BLOCKS a few flat colours with their palette. MORE has the grid, the mirror, save and print."],
+    ["MANNEQUIN", "Drag a ball to move that joint, and everything that hangs from it follows. Drag the hips ball to move the whole figure and the small nose ball to turn the head. Drag the empty space to turn the camera and pinch or use the wheel to zoom. The left side of the figure is blue and the right side is red. + OBJECT adds balls, bars and boxes, and MORE has the timer for gesture practice."],
+    ["The pictures", "Every picture that comes with the app is CC0: the paintings and drawings come from the Cleveland Museum of Art's Open Access and the photos and anime drawings from Wikimedia Commons. Each one shows its author under it."],
+    ["Install", "In your browser's menu choose Install or Add to Home Screen. The app then opens without a connection, with the pictures you have already seen."],
+  ],
+  es: [
+    ["DRAW.Pocket", "Esta app te enseña a bocetar, dibujar y colorear, y el dibujo lo haces tú en papel. Tiene tres partes, en los botones de abajo. En cada una, una línea de texto te dice qué hacer a continuación."],
+    ["APRENDER", "Pulsa el botón verde grande y sigue las lecciones en orden. Cada lección tiene cuatro pasos: la idea con un dibujo, una imagen de verdad con lo que hay que mirar, un ejercicio para tu papel, y un último paso donde dices que está hecho. El botón verde siempre te lleva adelante."],
+    ["IMÁGENES", "Elige un tema (personas, manos y pies, poses, peleas, pájaros y animales, coches, objetos, lugares, anime, o los maestros de las lecciones) y después una imagen. MIS FOTOS guarda las fotos que añadas, solo en este dispositivo. Con una imagen abierta, LÍNEAS da sus contornos, VALORES unos pocos grises y MANCHAS unos pocos colores planos con su paleta. En MÁS están la cuadrícula, el espejo, guardar e imprimir."],
+    ["MUÑECO", "Arrastra una bola para mover esa articulación, y todo lo que cuelga de ella la sigue. Arrastra la bola de las caderas para mover la figura entera y la bolita de la nariz para girar la cabeza. Arrastra el espacio vacío para girar la cámara y pellizca o usa la rueda para acercar. El lado izquierdo de la figura es azul y el derecho es rojo. + OBJETO añade bolas, barras y cajas, y en MÁS está el crono para practicar el gesto."],
+    ["Las imágenes", "Todas las imágenes que trae la app son CC0: las pinturas y dibujos vienen del Open Access del Cleveland Museum of Art, y las fotos y los dibujos anime de Wikimedia Commons. Cada una muestra su autor debajo."],
+    ["Instalar", "En el menú de tu navegador elige Instalar o Añadir a pantalla de inicio. La app se abre entonces sin conexión, con las imágenes que ya hayas visto."],
+  ],
+};
+let lang = LS.get("lang", (navigator.language || "en").startsWith("es") ? "es" : "en");
+if (!T[lang]) lang = "en";
+const t = (k) => { const v = T[lang][k] ?? T.en[k] ?? k; return Array.isArray(v) ? v[0] : v; };
+function toast(s) { const e = $("#toast"); e.textContent = s; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1800); }
+function savePng(cv, name) { cv.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(t("saved")); }); }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  $$("[data-t]").forEach((e) => { const v = T[lang][e.dataset.t] || T.en[e.dataset.t]; e.textContent = v[0]; if (v[1]) { e.title = v[1]; e.setAttribute("aria-label", v[0] + ": " + v[1]); } });
+  $("#helpBody").innerHTML = HELP[lang].map(([h, p], i) => `<${i ? "h4" : "h2"}>${esc(h)}</${i ? "h4" : "h2"}><p>${esc(p)}</p>`).join("");
+  poseUI(); cur ? renderStep() : lessonHome(); renderM();
+}
+const THEMES = ["wood", "nether", "sakura"];
+function setTheme(n) { if (!THEMES.includes(n)) n = "wood"; document.documentElement.dataset.theme = n; LS.set("theme", n); drawP(); }
+// a lesson that sends you to a tool leaves a way back
+let fromLesson = false;
+function showTab(n, lesson) {
+  fromLesson = !!lesson;
+  $$("main>section").forEach((s) => s.classList.toggle("on", s.id === n)); $$(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === n));
+  $$(".backl").forEach((b) => (b.hidden = !fromLesson));
+}
+
+// ---- LEARN: one lesson is four steps, and the green button always goes forward
+let done = new Set(LS.get("done", []).filter((x) => typeof x === "string")), cur = null, step = 0;
+const sentences = (s) => s.match(/[^.!?]+[.!?]+/g) || [s];
+const num = (l) => LESSONS.indexOf(l) + 1;
+function lessonHome() {
+  cur = null; $("#lview").hidden = $("#lbar").hidden = true; $("#lhome").hidden = false;
+  const nxt = LESSONS.find((l) => !done.has(l.id));
+  $("#lhome").innerHTML = (nxt ? `<button class="b on go" data-l="${nxt.id}">${esc(t(done.size ? "cont" : "begin"))}<small>${num(nxt)}. ${esc(nxt[lang][0])}</small></button>` : `<p class="tip big">${esc(t("allfinished"))}</p>`) +
+    TRACKS.map(([id, en, es]) => {
+      const ls = LESSONS.filter((l) => l.tr === id);
+      return `<div class="card"><h3>${esc(lang === "es" ? es : en)} <small>${ls.filter((l) => done.has(l.id)).length}/${ls.length}</small></h3>` +
+        ls.map((l) => `<button class="b${done.has(l.id) ? " on" : ""}" data-l="${l.id}">${done.has(l.id) ? "✓ " : ""}${num(l)}. ${esc(l[lang][0])}</button>`).join("") + "</div>";
+    }).join("");
+}
+function openLesson(id) {
+  cur = LESSONS.find((l) => l.id === id); if (!cur) return lessonHome();
+  step = 0; $("#lhome").hidden = true; $("#lview").hidden = $("#lbar").hidden = false; renderStep();
+}
+function renderStep() {
+  const [title, how, todo] = cur[lang], art = ART[cur.id], list = (s) => "<ol>" + sentences(s).map((x) => `<li>${esc(x.trim())}</li>`).join("") + "</ol>";
+  $("#lt").textContent = num(cur) + ". " + title; $("#lstep").textContent = step + 1 + " / 4";
+  $("#lcv").hidden = step !== 0; $("#limg").hidden = step !== 1;
+  let h = `<h4>${esc(t(["s_idea", "s_real", "s_paper", "s_done"][step]))}</h4>`;
+  if (step === 0) {
+    const c = $("#lcv").getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0); c.globalCompositeOperation = "source-over";
+    c.fillStyle = PAPER; c.fillRect(0, 0, 320, 190); cur.draw(kit(c), lang === "es"); h += list(how);
+  } else if (step === 1) {
+    $("#limg").src = "img/" + cur.id + ".webp"; $("#limg").alt = art[0];
+    h += `<p class="big">${esc(art[lang === "es" ? 2 : 1])}</p><p class="cred">${esc(art[0])}</p><button class="b" data-do="art">${esc(t("usemodel"))}</button>`;
+  } else if (step === 2) h += list(todo) + (cur.tool ? `<button class="b" data-do="tool">${esc(t("tool_" + cur.tool))}</button>` : "");
+  else h += `<p class="big">${esc(t("doneq"))}</p><p class="tip">${esc(t("d_tip"))}</p><div class="ths" id="dths"></div><button class="b" data-do="cam" title="${esc(t("d_cam_t"))}">${esc(t("d_cam"))}</button> <button class="b" data-do="up" title="${esc(t("d_up_t"))}">${esc(t("d_up"))}</button>`;
+  $("#lbody").innerHTML = h; if (step === 3) renderMine();
+  $("#lPrev").textContent = step ? "◀" : t("back"); $("#lNext").textContent = t(step < 3 ? "next" : "yesdone"); $("#lSkip").hidden = step < 3;
+  $("#learn .scroll").scrollTop = 0;
+}
+const artUrl = (l) => ["img/" + l.id + ".webp", ART[l.id][0]];
+$("#lhome").onclick = (e) => { const b = e.target.closest("[data-l]"); if (b) openLesson(b.dataset.l); };
+$("#lbody").onclick = (e) => {
+  const del = e.target.closest("[data-del]");
+  if (del) { if (confirm(t("d_del"))) idb("readwrite", (st) => st.delete(+del.dataset.del)).then(() => { toast(t("d_gone")); renderMine(); }, () => {}); return; }
+  const d = e.target.closest("[data-do]")?.dataset.do; if (!d) return;
+  if (d === "cam") return $("#dcam").click();
+  if (d === "up") return $("#dfile").click();
+  if (d === "tool" && cur.tool === "pose") return showTab("pose", true);
+  loadUrl(...artUrl(cur), d === "tool" ? cur.set : null); showTab("model", true);
+};
+$("#lPrev").onclick = () => { if (step) { step--; renderStep(); } else lessonHome(); };
+$("#lSkip").onclick = lessonHome;
+$("#lNext").onclick = () => {
+  if (step < 3) { step++; return renderStep(); }
+  done.add(cur.id); LS.set("done", [...done]);
+  const n = LESSONS[LESSONS.indexOf(cur) + 1];
+  if (n) { toast(t("lessondone")); openLesson(n.id); } else { toast(t("alldone")); lessonHome(); }
+};
+$$(".backl").forEach((b) => (b.onclick = () => showTab("learn")));
+
+// ---- PICTURES: choose a subject, choose a picture, choose what to get from it
+// The user's own photos live in IndexedDB (database draw-pocket, store refs: { id, blob, t },
+// plus les = a lesson id when it is a photo of the person's own drawing for that lesson).
+const DB = new Promise((res, rej) => { const r = indexedDB.open("draw-pocket-beta", 1); r.onupgradeneeded = () => r.result.createObjectStore("refs", { keyPath: "id", autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idb = (mode, fn) => DB.then((db) => new Promise((res, rej) => { const tx = db.transaction("refs", mode), rq = fn(tx.objectStore("refs")); tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error); }));
+const CATS = [["people", "🧑"], ["hands", "✋"], ["poses", "🤸"], ["fights", "🥊"], ["birds", "🐦"], ["cars", "🚗"], ["objects", "🍎"], ["places", "🏠"], ["anime", "✨"], ["masters", "🖼️"], ["mine", "⭐"], ["pose", "🧍"]];
+const M = { src: null, credit: "", own: null, mode: "photo", lvl: 5, grid: 0, flip: false, cat: null, more: false }, GRIDS = [0, 3, 4, 6];
+let items = [], ownUrls = [];
+function setSrc(img, w, h, credit, own) {
+  const k = Math.min(1, 900 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); M.src = c; M.credit = credit || ""; M.own = own ?? null; renderM();
+}
+function loadUrl(url, credit, set, own) {
+  const img = new Image();
+  img.onload = () => { if (set) [M.mode, M.lvl] = set; else M.mode = "photo"; $("#mLvl").value = M.lvl; setSrc(img, img.naturalWidth, img.naturalHeight, credit, own); };
+  img.onerror = () => toast(t("badphoto")); img.src = url;
+}
+async function renderLib() {
+  const el = $("#mlib"); el.hidden = !!M.src; if (M.src) return;
+  if (!M.cat) { el.innerHTML = `<div><p class="tip">${esc(t("mt_cat"))}</p><div class="cats">` + CATS.map(([id, ico]) => `<button class="b cat" data-cat="${id}"><span>${ico}</span>${esc(t("c_" + id))}</button>`).join("") + "</div></div>"; return; }
+  ownUrls.forEach((u) => URL.revokeObjectURL(u)); ownUrls = [];
+  const cat = M.cat;
+  if (cat === "mine") items = (await idb("readonly", (s) => s.getAll()).catch(() => [])).filter((r) => !r.les).reverse().map((r) => { const u = URL.createObjectURL(r.blob); ownUrls.push(u); return [u, "", r.id]; });
+  else if (cat === "masters") items = LESSONS.map(artUrl);
+  else items = (LIB[cat] || []).map(([f, c]) => ["img/lib/" + f, c]);
+  if (M.cat !== cat || M.src) return; // the person moved on while the photos were being read
+  el.innerHTML = `<div><button class="b" data-cat="">${esc(t("backcats"))}</button><p class="tip">${esc(t(cat === "mine" ? "mt_mine" : "mt_pick"))}</p><div class="ths">` +
+    (cat === "mine" ? `<button class="b th add" data-add>${esc(t("addphoto"))}</button>` : "") +
+    items.map(([u, c], i) => `<button class="b th" data-i="${i}" title="${esc(c)}"><img loading="lazy" alt="${esc(c)}" src="${esc(u)}"></button>`).join("") + "</div></div>";
+  el.scrollTop = 0;
+}
+$("#mlib").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if ("add" in b.dataset) return $("#mfile").click();
+  if ("i" in b.dataset) return loadUrl(...[items[b.dataset.i][0], items[b.dataset.i][1], null, items[b.dataset.i][2]]);
+  if (b.dataset.cat === "pose") return poseToModel();
+  M.cat = b.dataset.cat || null; renderLib();
+};
+function renderM() {
+  const o = $("#mout"), pal = $("#mpal"), has = !!M.src; pal.textContent = "";
+  $("#mstage").hidden = $("#mctl").hidden = !has; $("#mcred").hidden = !has || !M.credit; $("#mcred").textContent = M.credit;
+  renderLib(); if (!has) return;
+  $$(".mm").forEach((b) => b.classList.toggle("on", b.dataset.m === M.mode)); $("#mFlip").classList.toggle("on", M.flip); $("#mGrid").classList.toggle("on", !!M.grid); $("#mMore").classList.toggle("on", M.more);
+  $$(".mx").forEach((b) => (b.hidden = !M.more || (b.id === "mDel" && M.own == null)));
+  const n = M.mode === "values" ? clamp(M.lvl, 2, 8) : M.lvl; $("#mLvlV").textContent = n; $("#mLvlRow").hidden = M.mode === "photo";
+  $("#mtip").textContent = t(M.mode === "photo" ? "mt_mode" : "mt_go");
+  const w = o.width = M.src.width, h = o.height = M.src.height, c = o.getContext("2d", { willReadFrequently: true });
+  // a smaller copy drawn back at full size is the blur: it works in every browser, unlike ctx.filter
+  const blur = { photo: 1, lines: 2, values: 2, blocks: 3 }[M.mode];
+  c.save(); if (M.flip) { c.translate(w, 0); c.scale(-1, 1); }
+  if (blur > 1) { const s = document.createElement("canvas"); s.width = Math.ceil(w / blur); s.height = Math.ceil(h / blur); s.getContext("2d").drawImage(M.src, 0, 0, s.width, s.height); c.drawImage(s, 0, 0, w, h); } else c.drawImage(M.src, 0, 0);
+  c.restore();
+  let colours = [];
+  if (M.mode !== "photo") {
+    const im = c.getImageData(0, 0, w, h); let out;
+    if (M.mode === "lines") out = CORE.edges(im.data, w, h, (13 - n) * 6);
+    else if (M.mode === "values") { out = CORE.values(im.data, n); colours = Array.from({ length: n }, (_, i) => { const v = 255 - Math.round(i * 255 / (n - 1)); return [v, v, v]; }); }
+    else { const r = CORE.blocks(im.data, n); out = r.out; colours = r.palette; }
+    im.data.set(out); c.putImageData(im, 0, 0);
+  }
+  const g = GRIDS[M.grid];
+  if (g) { c.strokeStyle = "#e0245ecc"; c.lineWidth = Math.max(1, w / 450); c.beginPath(); for (let i = 1; i < g; i++) { c.moveTo(w * i / g, 0); c.lineTo(w * i / g, h); c.moveTo(0, h * i / g); c.lineTo(w, h * i / g); } c.stroke(); }
+  colours.forEach((col, i) => {
+    const d = document.createElement("div"), hx = CORE.hex(col);
+    d.style.background = hx; d.style.color = col[0] * 0.299 + col[1] * 0.587 + col[2] * 0.114 > 140 ? "#000" : "#fff";
+    d.textContent = i + 1 + " " + (col[3] != null ? Math.round(col[3] * 100) + "%" : ""); d.title = hx; pal.append(d);
+  });
+}
+// a photo of the user's is made smaller, kept in IndexedDB and opened
+// Shrinks a photo to 1200 px and keeps it; `les` marks it as the person's drawing for that lesson. Returns [id, canvas] or null.
+async function keepPhoto(f, les) {
+  const url = URL.createObjectURL(f), img = new Image();
+  const ok = await new Promise((res) => { img.onload = () => res(true); img.onerror = () => res(false); img.src = url; });
+  if (!ok) { URL.revokeObjectURL(url); toast(t("badphoto")); return null; }
+  const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+  const id = await idb("readwrite", (s) => s.add(les ? { blob, t: Date.now(), les } : { blob, t: Date.now() })).catch(() => null);
+  toast(t(id == null ? "notkept" : les ? "d_kept" : "kept")); return [id, c];
+}
+$("#mfile").onchange = async (e) => {
+  const files = [...e.target.files]; e.target.value = ""; let last;
+  for (const f of files) last = (await keepPhoto(f)) || last;
+  if (last) { M.mode = "photo"; setSrc(last[1], last[1].width, last[1].height, "", last[0]); }
+};
+// Step 4 of a lesson: the photos of the person's own drawing for it
+let mineUrls = [];
+async function renderMine() {
+  const les = cur.id, rows = (await idb("readonly", (s) => s.getAll()).catch(() => [])).filter((r) => r.les === les), el = $("#dths");
+  if (!el || cur.id !== les) return;
+  mineUrls.forEach((u) => URL.revokeObjectURL(u)); mineUrls = rows.map((r) => URL.createObjectURL(r.blob));
+  el.innerHTML = rows.map((r, i) => `<button class="b th" data-del="${r.id}" title="${esc(t("d_del_t"))}"><img alt="${esc(t("d_del_t"))}" src="${mineUrls[i]}"></button>`).join("");
+}
+$("#dcam").onchange = $("#dfile").onchange = async (e) => {
+  const files = [...e.target.files], les = cur && cur.id; e.target.value = ""; if (!les) return;
+  for (const f of files) await keepPhoto(f, les);
+  if (cur && cur.id === les && step === 3) renderMine();
+};
+function poseToModel() { const c = document.createElement("canvas"); c.width = c.height = 900; drawPose(c.getContext("2d"), 900, 900, true); M.mode = "photo"; setSrc(c, 900, 900, ""); }
+$("#mOther").onclick = () => { M.src = null; M.more = false; renderM(); };
+$("#mMore").onclick = () => { M.more = !M.more; renderM(); };
+$("#mDel").onclick = async () => { await idb("readwrite", (s) => s.delete(M.own)).catch(() => {}); M.src = null; M.more = false; renderM(); toast(t("owndel")); };
+$("#mFlip").onclick = () => { M.flip = !M.flip; renderM(); toast(t(M.flip ? "mirror" : "photo")); };
+$("#mGrid").onclick = () => { M.grid = (M.grid + 1) % GRIDS.length; renderM(); toast(M.grid ? GRIDS[M.grid] + " × " + GRIDS[M.grid] : t("gridoff")); };
+$("#mSave").onclick = () => savePng($("#mout"), "draw-" + M.mode);
+$("#mPrint").onclick = () => window.print();
+$$(".mm").forEach((b) => (b.onclick = () => { M.mode = b.dataset.m; renderM(); toast(T[lang][M.mode][1]); }));
+$("#mLvl").oninput = (e) => { M.lvl = +e.target.value; $("#mLvlV").textContent = M.lvl; };
+$("#mLvl").onchange = () => { renderM(); if (M.mode === "blocks" || M.mode === "values") toast($("#mLvlV").textContent + t(M.mode === "blocks" ? "colours" : "greys")); };
+
+// ---- MANNEQUIN
+const pcv = $("#pcv"), DPR = Math.min(2, window.devicePixelRatio || 1), DIST = 18, CEN = 3.6;
+const VIEWS = [[0.6, 0.22], [0, 0.08], [Math.PI / 2, 0.08], [0.5, 1.15]], POSES = Object.keys(CORE.POSE), BODIES = Object.keys(CORE.BODY);
+const P = { dirs: CORE.pose("stand"), root: [0, 0, 0], body: "real", props: [], pose: "stand", sel: -1, obj: false, more: false, cam: { yaw: 0.6, pitch: 0.22, zoom: 1, v: 0 } };
+let handles = [];
+function ground() { P.root = [0, 0, 0]; const pos = CORE.fk(P.dirs, CORE.lens(P.body), P.root); P.root = [0, 0.12 - Math.min(...Object.values(pos).map((p) => p[1])), 0]; }
+function setPose(n) { P.pose = n; P.dirs = CORE.pose(n); ground(); }
+function view(p) { const cy = Math.cos(P.cam.yaw), sy = Math.sin(P.cam.yaw), cp = Math.cos(P.cam.pitch), sp = Math.sin(P.cam.pitch), x = p[0] * cy + p[2] * sy, z = -p[0] * sy + p[2] * cy, y = p[1] - CEN; return [x, y * cp - z * sp, y * sp + z * cp]; }
+function unview(q) { const cy = Math.cos(P.cam.yaw), sy = Math.sin(P.cam.yaw), cp = Math.cos(P.cam.pitch), sp = Math.sin(P.cam.pitch), y = q[1] * cp + q[2] * sp, z = -q[1] * sp + q[2] * cp; return [q[0] * cy - z * sy, y + CEN, q[0] * sy + z * cy]; }
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tint = (col, k) => `rgb(${col.map((v) => Math.min(255, v * k) | 0)})`;
+const COL = { L: [70, 150, 215], R: [224, 104, 84], C: [214, 190, 150], prop: [150, 96, 200] };
+const BALL = { root: 0.42, spine: 0.24, chest: 0.5, neck: 0.16, nose: 0.1, sh: 0.22, el: 0.18, ha: 0.2, hip: 0.22, kn: 0.2, ft: 0.15, to: 0.12 };
+const BAR = { spine: 0.2, chest: 0.2, neck: 0.1, sh: 0.13, hip: 0.13, to: 0.1 };
+const scale = (w, h) => Math.min(w / 6, h / 9.5) * P.cam.zoom;
+function drawPose(c, w, h, exp) {
+  const L = CORE.lens(P.body), pos = CORE.fk(P.dirs, L, P.root), S = scale(w, h), its = [], hs = [];
+  const pr = (p) => { const q = view(p), f = DIST / (DIST - q[2]); return [w / 2 + q[0] * f * S, h / 2 - q[1] * f * S, f * S, q[2]]; };
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = exp ? "#fff" : css("--stage"); c.fillRect(0, 0, w, h);
+  c.strokeStyle = exp ? "#ccc" : css("--line"); c.lineWidth = 1; c.beginPath();
+  for (let i = -6; i <= 6; i += 1.5) for (const [a, b] of [[[i, 0, -6], [i, 0, 6]], [[-6, 0, i], [6, 0, i]]]) { const A = pr(a), B = pr(b); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); }
+  c.stroke();
+  const ball = (p, r, col, h) => { const s = pr(p); if (h) hs.push({ ...h, x: s[0], y: s[1], z: s[3], r: r * s[2] }); its.push({ z: s[3], f() { const R = r * s[2], g = c.createRadialGradient(s[0] - R * 0.35, s[1] - R * 0.35, R * 0.1, s[0], s[1], R); g.addColorStop(0, tint(col, 1.35)); g.addColorStop(0.6, tint(col, 1)); g.addColorStop(1, tint(col, 0.55)); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], R, 0, 7); c.fill(); } }); };
+  const bar = (a, b, r, col) => { const A = pr(a), B = pr(b); its.push({ z: (A[3] + B[3]) / 2 - 0.01, f() { c.strokeStyle = tint(col, 0.78); c.lineWidth = r * (A[2] + B[2]); c.lineCap = "round"; c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); } }); };
+  ball(pos.root, BALL.root, COL.C, { k: "j", id: "root" });
+  for (const [j, par] of CORE.BONES) {
+    const side = /[LR]$/.test(j) ? j.slice(-1) : "C", base = side === "C" ? j : j.slice(0, -1), col = COL[side];
+    if (j !== "nose") bar(pos[par], pos[j], BAR[base] || 0.14, col);
+    ball(pos[j], j === "head" ? L.headR : BALL[base], j === "nose" ? [90, 70, 60] : col, { k: "j", id: j, par });
+  }
+  P.props.forEach((p, i) => {
+    if (p.t === "ball") ball(p.p, p.s * 0.5, COL.prop, { k: "p", i, end: "p" });
+    else if (p.t === "bar") { bar(p.p, p.q, p.s * 0.1, COL.prop); ball(p.p, p.s * 0.14, COL.prop, { k: "p", i, end: "p" }); ball(p.q, p.s * 0.14, COL.prop, { k: "p", i, end: "q" }); }
+    else { const e = p.s * 0.5, v = (n) => CORE.add(p.p, [n & 1 ? e : -e, n & 2 ? e : -e, n & 4 ? e : -e]); for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) bar(v(a), v(a | bit), 0.045, COL.prop); ball(p.p, 0.16, COL.prop, { k: "p", i, end: "p" }); }
+  });
+  its.sort((a, b) => a.z - b.z).forEach((it) => it.f());
+  if (exp) return;
+  handles = hs;
+  const s = hs.find((x) => x.k === "p" && x.i === P.sel); if (s) { c.strokeStyle = css("--acc"); c.lineWidth = 3; c.beginPath(); c.arc(s.x, s.y, s.r + 6, 0, 7); c.stroke(); }
+}
+function drawP() { if (pcv.width) drawPose(pcv.getContext("2d"), pcv.width, pcv.height); }
+// only the buttons that make sense right now are shown
+function poseUI() {
+  const sel = !!P.props[P.sel];
+  $("#pPose").textContent = t("p_" + P.pose); $("#pBody").textContent = t("b_" + P.body); $("#pTimer").textContent = t("timer") + (gN ? " " + gN : "");
+  $("#pTimer").classList.toggle("on", !!gN); $("#pObj").classList.toggle("on", P.obj); $("#pMore").classList.toggle("on", P.more);
+  $$(".po").forEach((b) => (b.hidden = !P.obj)); $$(".pm").forEach((b) => (b.hidden = !P.more)); $("#pPropRow").hidden = !sel;
+  if (sel) $("#pSize").value = P.props[P.sel].s;
+  $("#ptip").textContent = t(sel ? "pt_prop" : "pt_drag");
+}
+function savePose() { LS.set("pose", { dirs: P.dirs, root: P.root, body: P.body, props: P.props, pose: P.pose, cam: P.cam }); }
+// a point on screen, at the depth of the thing being dragged, back in the scene
+function unproject(x, y, z) { const S = scale(pcv.width, pcv.height), f = DIST / (DIST - z); return unview([(x - pcv.width / 2) / (f * S), (pcv.height / 2 - y) / (f * S), z]); }
+function moveHandle(h, x, y) {
+  if (h.k === "p") { const p = P.props[h.i]; p[h.end] = unproject(x, y, view(p[h.end])[2]); return; }
+  const pos = CORE.fk(P.dirs, CORE.lens(P.body), P.root), w = unproject(x, y, view(pos[h.id])[2]);
+  if (h.id === "root") P.root = w; else { const d = CORE.sub(w, pos[h.par]); if (CORE.len(d) > 1e-3) P.dirs = CORE.drag(P.dirs, h.id, d); }
+}
+const pts = new Map(); let dragging = null, pinch = 0;
+const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+pcv.onpointerdown = (e) => {
+  pcv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (pts.size === 2) { dragging = null; pinch = pinchDist(); return; }
+  const x = e.offsetX * DPR, y = e.offsetY * DPR; let best = null, bd = 26 * DPR;
+  for (const h of handles) { const d = Math.max(0, Math.hypot(h.x - x, h.y - y) - h.r * 0.6); if (d < bd || (d === bd && best && h.z > best.z)) { bd = d; best = h; } }
+  dragging = best || { k: "orbit" };
+  P.sel = best && best.k === "p" ? best.i : -1; poseUI(); drawP();
+};
+pcv.onpointermove = (e) => {
+  const prev = pts.get(e.pointerId); if (!prev) return;
+  pts.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (pts.size === 2) { const d = pinchDist(); P.cam.zoom = clamp(P.cam.zoom * d / pinch, 0.4, 4); pinch = d; }
+  else if (!dragging) return;
+  else if (dragging.k === "orbit") { P.cam.yaw += (e.offsetX - prev[0]) * 0.01; P.cam.pitch = clamp(P.cam.pitch + (e.offsetY - prev[1]) * 0.01, -1.4, 1.4); }
+  else moveHandle(dragging, e.offsetX * DPR, e.offsetY * DPR);
+  drawP();
+};
+pcv.onpointerup = pcv.onpointercancel = (e) => { pts.delete(e.pointerId); if (!pts.size) { dragging = null; savePose(); } };
+pcv.onwheel = (e) => { e.preventDefault(); P.cam.zoom = clamp(P.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.4, 4); drawP(); savePose(); };
+new ResizeObserver(() => { const r = pcv.getBoundingClientRect(); if (!r.width) return; pcv.width = Math.round(r.width * DPR); pcv.height = Math.round(r.height * DPR); drawP(); }).observe(pcv);
+
+$("#pPose").onclick = () => { setPose(POSES[(POSES.indexOf(P.pose) + 1) % POSES.length]); poseUI(); drawP(); savePose(); toast(t("p_" + P.pose)); };
+$("#pBody").onclick = () => { P.body = BODIES[(BODIES.indexOf(P.body) + 1) % BODIES.length]; ground(); poseUI(); drawP(); savePose(); toast(t("b_" + P.body)); };
+$("#pObj").onclick = () => { P.obj = !P.obj; P.more = false; poseUI(); };
+$("#pMore").onclick = () => { P.more = !P.more; P.obj = false; poseUI(); };
+$$("[data-add]").forEach((b) => (b.onclick = () => {
+  const kind = b.dataset.add, x = 1.8 + (P.props.length % 3) * 0.6;
+  P.props.push(kind === "ball" ? { t: kind, p: [x, 0.5, 0.5], s: 1 } : kind === "bar" ? { t: kind, p: [x, 0.1, 0], q: [x, 4.5, 0], s: 1 } : { t: kind, p: [0, 0.85, -0.5], s: 1.7 });
+  P.sel = P.props.length - 1; P.obj = false; poseUI(); drawP(); savePose(); toast(t("added"));
+}));
+$("#pDel").onclick = () => { if (!P.props[P.sel]) return; P.props.splice(P.sel, 1); P.sel = -1; poseUI(); drawP(); savePose(); toast(t("deleted")); };
+$("#pSize").oninput = (e) => { if (P.props[P.sel]) { P.props[P.sel].s = +e.target.value; drawP(); } };
+$("#pSize").onchange = savePose;
+$("#pView").onclick = () => { const c = P.cam; c.v = (c.v + 1) % VIEWS.length; [c.yaw, c.pitch] = VIEWS[c.v]; c.zoom = 1; drawP(); savePose(); toast(t("v" + c.v)); };
+$("#pSave").onclick = () => { const c = document.createElement("canvas"); c.width = c.height = 1200; drawPose(c.getContext("2d"), 1200, 1200, true); savePng(c, "draw-pose"); };
+$("#pModel").onclick = () => { poseToModel(); showTab("model", fromLesson); };
+// gesture practice: a random pose, a little shaken, from a random side
+let gN = 0, gLeft = 0, gTick = null;
+function gesturePose() {
+  gLeft = gN; setPose(POSES[Math.floor(Math.random() * (POSES.length - 1))]);
+  for (const j in P.dirs) if (!/^(hip|sh|nose)/.test(j)) P.dirs[j] = CORE.norm(CORE.add(P.dirs[j], [0, 0, 0].map(() => (Math.random() - 0.5) * 0.5)));
+  ground(); P.cam.yaw = (Math.random() - 0.5) * 6; P.cam.pitch = Math.random() * 0.6 - 0.1; poseUI(); drawP();
+}
+$("#pTimer").onclick = () => {
+  gN = [30, 60, 120, 0][[0, 30, 60, 120].indexOf(gN)]; clearInterval(gTick); $("#gt").hidden = !gN;
+  if (gN) { gesturePose(); $("#gt").textContent = gLeft; gTick = setInterval(() => { if (--gLeft <= 0) gesturePose(); $("#gt").textContent = gLeft; }, 1000); }
+  poseUI(); toast(gN ? gN + t("tsec") : t("toff"));
+};
+
+// ---- start
+$$(".tab").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+$("#bTheme").onclick = () => { const n = THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % THEMES.length]; setTheme(n); toast(n.toUpperCase()); };
+$("#bLang").onclick = () => { lang = lang === "es" ? "en" : "es"; LS.set("lang", lang); applyLang(); toast(lang === "es" ? "Español" : "English"); };
+$("#bHelp").onclick = () => $("#help").showModal();
+$("#helpX").onclick = () => $("#help").close();
+{
+  const saved = LS.get("pose", null), ok = CORE.vetPose(saved);
+  if (ok) { Object.assign(P, ok); if (POSES.includes(saved.pose)) P.pose = saved.pose; const c = saved.cam; if (c && [c.yaw, c.pitch, c.zoom].every(Number.isFinite)) P.cam = { yaw: c.yaw, pitch: clamp(c.pitch, -1.4, 1.4), zoom: clamp(c.zoom, 0.4, 4), v: 0 }; } else ground();
+}
+setTheme(LS.get("theme", "wood")); applyLang();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "DRAW.Pocket",
+  "short_name": "DRAW.Pocket",
+  "description": "Learn to sketch, draw and colour on paper: lessons, photo models and a posable mannequin",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3a2312",
+  "theme_color": "#3a2312",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

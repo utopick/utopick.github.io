@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "CODE.Pocket",
+  "short_name": "CODE.Pocket",
+  "description": "Learn to program by writing your own metroidvania on a tiny pixel console",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05080a",
+  "theme_color": "#05080a",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
