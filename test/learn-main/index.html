@@ -18,6 +18,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0d0f12" />
     <title>TEST · LEARN.Pocket alpha</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f12'/%3E%3Cpath d='M14 44V20l18 10 18-10v24' fill='none' stroke='%234fd1a8' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <style>
       :root { --bg: #0d0f12; --panel: #161a20; --panel2: #1d222a; --line: #2a313b; --text: #e8ecf1; --dim: #8a94a3; --acc: #4fd1a8; --acc2: #ffb347; --hot: #ff5e7a; --blue: #6ab7ff; --r: 12px; --mono: ui-monospace, Menlo, Consolas, monospace; }
@@ -753,5 +755,7 @@ if (typeof window !== "undefined") window.LearnTheory = LearnTheory;
       render();
 
     </script>
-  <div style="position:fixed;left:4px;bottom:2px;z-index:99;font:700 9px monospace;opacity:.7;pointer-events:none;color:#ff5e7a">TEST BUILD · main · e672386</div></body>
+  <div style="position:fixed;left:4px;bottom:2px;z-index:99;font:700 9px monospace;opacity:.7;pointer-events:none;color:#ff5e7a">TEST BUILD · main · e672386</div>
+    <script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+  </body>
 </html>
