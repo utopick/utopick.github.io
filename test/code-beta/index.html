@@ -13,12 +13,11 @@ CODE.Pocket: learn to program by writing a small metroidvania, on a tiny game co
 One file, no build, no dependencies, no network requests. MIT licence.
 
   script#core  pure code, tested by tests/core.test.js:
-               the language (lex, parser = Python text to a tree; gen = tree to JavaScript; runtime = what the
-               running program calls), the console (engine: 128 x 128 pixels, 16 colours, sprites, keys),
+               the languages (Python, Rust and C parsers to a shared tree; gen = tree to JavaScript; runtimes),
+               the pixel game screen (128 x 128, 16 colours) and C's Mega Drive-style VDP, tiles, sprites and VBlank,
                machine() = one program ready to run, the lessons (LESSONS), the game they build (GAME, one text
                with the lesson each line belongs to) and vetProject (checks a saved project).
-               Another language (Rust is planned) is one more entry in LANGS with its own parser to the same
-               tree, plus its own GAME text and code examples.
+               each language has its own parser and bilingual lesson examples.
   script#app   the page: the editor on the left, the game screen on the right, and under it the panel that
                switches between LESSON, CONSOLE, SPRITES and SOUNDS.
 
@@ -84,7 +83,6 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 #game:focus, #game:focus-within { box-shadow: inset 0 0 0 1px var(--cy); }
 #scr { flex: 1 1 0; width: 0; min-width: 0; height: 100%; object-fit: contain; image-rendering: pixelated; }
 #hint { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: var(--amb); font-size: 12px; pointer-events: none; }
-#pad, #padb { display: none; flex-direction: column; gap: 6px; } #pad div, #padb div { display: flex; gap: 6px; justify-content: center; } #pad .b, #padb .b { width: 46px; height: 46px; padding: 0; touch-action: none; } #padb .b { border-color: var(--mag); color: var(--mag); }
 #term { overflow: auto; padding: 10px 14px; background: var(--pan); line-height: 20px; }
 #out { white-space: pre-wrap; word-break: break-word; color: var(--ink); text-shadow: none; }
 #out:empty::before { content: attr(data-empty); color: var(--dim); }
@@ -97,6 +95,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 #tLesson p { margin: 0 0 12px; font-size: 15px; line-height: 1.6; color: var(--ink); text-shadow: none; max-width: 70ch; }
 code { color: var(--cy); background: var(--pan); padding: 0 4px; border: 1px solid var(--line); }
 #tLesson pre { background: var(--pan); color: var(--ink); border: 1px solid var(--line); padding: 10px 12px; margin: 0 0 12px; overflow: auto; line-height: 20px; text-shadow: none; }
+#tLesson pre.lesson-example { max-height: 38vh; }
 #tLesson pre code { background: none; border: 0; padding: 0; color: inherit; }
 .mission { border: 1px dashed var(--amb); padding: 10px 14px; margin: 0 0 12px; color: var(--ink); text-shadow: none; font-size: 15px; line-height: 1.6; max-width: 70ch; }
 .mission b { color: var(--amb); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 400; letter-spacing: .2em; text-shadow: var(--glow); }
@@ -122,7 +121,6 @@ dialog h2 { margin: 0 0 12px; font-size: 13px; font-weight: 400; color: var(--ma
 dialog p, dialog li { line-height: 1.6; color: var(--ink); text-shadow: none; } dialog table { border-collapse: collapse; width: 100%; } dialog td { padding: 5px 8px 5px 0; vertical-align: top; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--ink); text-shadow: none; } dialog td:first-child { color: var(--cy); white-space: nowrap; }
 #llist { display: grid; gap: 6px; } #llist .b { justify-content: flex-start; text-transform: none; letter-spacing: 0; } #llist .b.pick { display: block; height: auto; min-height: 0; padding: 9px 10px; white-space: normal; text-align: left; line-height: 1.5; } #llist .pick b { display: block; letter-spacing: .2em; text-transform: uppercase; }
 #toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); background: var(--bg); border: 1px solid var(--mag); color: var(--mag); padding: 7px 14px; display: none; z-index: 21; max-width: 90vw; }
-@media (pointer: coarse) { #pad, #padb { display: flex; } }
 @media (max-width: 820px) {
   html, body { height: auto; } main { display: flex; flex-direction: column; } #right { order: -1; height: 76vh; border-bottom: 1px solid var(--line); } #ide { height: 72vh; border: 0; }
   header h1 { display: none; } header { flex-wrap: wrap; gap: 6px; padding: 8px; } #bLes { flex-basis: 100%; }
@@ -150,9 +148,7 @@ dialog p, dialog li { line-height: 1.6; color: var(--ink); text-shadow: none; } 
       <div class="tab" id="tLesson"></div>
       <div class="tab" id="tConsole" hidden>
     <div id="game" tabindex="0">
-      <div id="pad"><div><button class="b" data-k="2">▲</button></div><div><button class="b" data-k="0">◀</button><button class="b" data-k="3">▼</button><button class="b" data-k="1">▶</button></div></div>
       <canvas id="scr" width="128" height="128"></canvas>
-      <div id="padb"><div><button class="b" data-k="5">X</button></div><div><button class="b" data-k="4">Z</button></div></div>
       <div id="hint"></div>
     </div>
         <div id="term"><div id="out"></div><form id="inform" hidden><input id="inp" autocomplete="off"><button class="b go">OK</button></form></div>
@@ -232,7 +228,17 @@ const ERR = {
     js: "Algo ha fallado por dentro: {0}",
     semi: "Falta el punto y coma ; al final de esta orden.",
     top: "En Rust las órdenes van dentro de una función. Empieza con fn main() { y cierra con } al final.",
-    nomain: "Falta fn main() { ... }, que es por donde empieza el programa.",
+    nomain: "Falta la función main, que es por donde empieza el programa.",
+    ctop: "En C las órdenes van dentro de una función. Fuera solo puede haber #define, structs, variables y funciones.",
+    cglobal: "Fuera de las funciones, una variable solo puede empezar con un valor fijo. Llama a la función dentro de main.",
+    nofloat: "La Mega Drive no tiene decimales: aquí todos los números son enteros. Para medias o cuartos de píxel, mira la lección de la gravedad.",
+    csize: "El tamaño de un array tiene que ser un número fijo, como 8 o un #define.",
+    cmany: "Aquí caben {0} valores y has puesto {1}.",
+    ctype: "No conozco el tipo «{0}». ¿Has definido ese struct más arriba?",
+    cincr: "Aquí ++ y -- solo pueden ir solos en su línea, como en x++;",
+    nospr: "Esto no es un sprite. ¿Le has dado valor con SPR_addSprite?",
+    sprites: "La Mega Drive solo puede tener 80 sprites a la vez.",
+    loopc: "El programa lleva demasiado rato sin dejar dibujar a la consola. ¿Falta SYS_doVBlankProcess() dentro del bucle?",
     mut: "«{0}» se creó sin mut, así que no se puede cambiar. Escribe mut delante de su nombre donde se crea.",
     mutref: "«{0}» está prestado solo para mirar (&). Para cambiarlo, el préstamo tiene que ser &mut.",
     konst: "«{0}» es una constante y no se puede cambiar.",
@@ -279,7 +285,17 @@ const ERR = {
     js: "Something failed inside: {0}",
     semi: "This order is missing its semicolon ; at the end.",
     top: "In Rust orders go inside a function. Start with fn main() { and close with } at the end.",
-    nomain: "fn main() { ... } is missing, and that is where the program starts.",
+    nomain: "The function main is missing, and that is where the program starts.",
+    ctop: "In C orders go inside a function. Outside there can only be #define, structs, variables and functions.",
+    cglobal: "Outside the functions, a variable can only start with a fixed value. Call the function inside main.",
+    nofloat: "The Mega Drive has no decimals: here every number is whole. For halves or quarters of a pixel, see the gravity lesson.",
+    csize: "The size of an array must be a fixed number, like 8 or a #define.",
+    cmany: "There is room for {0} values here and you put {1}.",
+    ctype: "I do not know the type “{0}”. Did you define that struct further up?",
+    cincr: "Here ++ and -- can only stand alone on their line, as in x++;",
+    nospr: "This is not a sprite. Did you give it a value with SPR_addSprite?",
+    sprites: "The Mega Drive can only have 80 sprites at once.",
+    loopc: "The program has gone too long without letting the console draw. Is SYS_doVBlankProcess() missing inside the loop?",
     mut: "“{0}” was made without mut, so it cannot be changed. Write mut before its name where it is made.",
     mutref: "“{0}” is lent only for looking (&). To change it, the loan must be &mut.",
     konst: "“{0}” is a constant and cannot be changed.",
@@ -801,16 +817,293 @@ function parseRust(src) {
   }
   return program();
 }
+// ===================================================================== C: text -> tokens -> the same tree
+// The C of the Mega Drive: whole numbers only (it has no decimals), fixed arrays, structs and pointers to them.
+// A struct is a dictionary, an array a list, and a pointer to a struct is the struct itself (here both are the same object).
+// Functions become generators: SYS_doVBlankProcess() is a yield, so main() can loop forever and the console still draws.
+const CKW = new Set("int char short long unsigned signed void bool u8 u16 u32 s8 s16 s32 const static volatile struct typedef if else while for return break continue true false".split(" "));
+const CBASE = new Set("int char short long unsigned signed void bool u8 u16 u32 s8 s16 s32 fix16 Sprite".split(" "));
+const CUNSUP = new Set("switch case default goto union enum do sizeof extern register".split(" "));
+const CAUG = { "+=": "add", "-=": "sub", "*=": "mul", "/=": "tdiv", "%=": "rem", "<<=": "shl", ">>=": "shr", "&=": "band", "|=": "bor", "^=": "bxor" };
+function lexC(src, line0 = 1) {
+  const toks = []; let i = 0, line = line0, bol = true;
+  const push = (t, v) => toks.push({ t, v, line });
+  const NUM = /0[xX][0-9a-fA-F]+|(\d+)(\.\d*)?([eE][-+]?\d+)?([uUlLfF]*)/y, NAME = /[\p{L}_][\p{L}\p{N}_]*/yu;
+  const OP = /<<=|>>=|->|\+\+|--|<<|>>|&&|\|\||==|!=|<=|>=|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|[-+*\/%<>=!&|^~?:;,.()\[\]{}]/y;
+  const esc = (e) => (e === "n" ? "\n" : e === "t" ? "\t" : e === "0" ? "\0" : e);
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "\n") { line++; i++; bol = true; continue; }
+    if (c === " " || c === "\t") { i++; continue; }
+    if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+    if (c === "/" && src[i + 1] === "*") { const j = src.indexOf("*/", i + 2), end = j < 0 ? src.length : j + 2; line += src.slice(i, end).split("\n").length - 1; i = end; continue; }
+    if (c === "#" && bol) { // #include is skipped, #define NAME value is a constant, anything else is not understood
+      let end = src.indexOf("\n", i); if (end < 0) end = src.length;
+      const m = /^#\s*(\w*)\s*(.*)$/.exec(src.slice(i, end));
+      if (m[1] === "define") {
+        const d = /^([A-Za-z_]\w*)(\(?)\s*(.*)$/.exec(m[2]);
+        if (!d) throw new Oops(line, "syntax", '"#define"');
+        if (d[2]) throw new Oops(line, "kw", '"#define ' + d[1] + '(...)"');
+        push("define", d[1]); toks.push(...lexC(d[3], line).slice(0, -1)); push("eol");
+      } else if (m[1] !== "include") throw new Oops(line, "kw", '"#' + m[1] + '"');
+      i = end; continue;
+    }
+    bol = false;
+    NUM.lastIndex = i; let m = NUM.exec(src);
+    if (m && m[0]) {
+      const hex = /^0[xX]/.test(m[0]);
+      toks.push({ t: "num", v: hex ? parseInt(m[0], 16) : parseFloat(m[1] + (m[2] || "") + (m[3] || "")), f: !hex && !!(m[2] || m[3] || /[fF]/.test(m[4])), line }); i = NUM.lastIndex; continue;
+    }
+    NAME.lastIndex = i; m = NAME.exec(src);
+    if (m) { push("name", m[0]); i = NAME.lastIndex; continue; }
+    if (c === '"') {
+      i++; let s = "";
+      for (;;) { const ch = src[i++]; if (ch === undefined || ch === "\n") throw new Oops(line, "string"); if (ch === '"') break; s += ch === "\\" ? esc(src[i++]) : ch; }
+      push("str", s); continue;
+    }
+    if (c === "'") { // 'A' is the number of the letter
+      let ch = src[i + 1], n = 3; if (ch === "\\") { ch = esc(src[i + 2]); n = 4; }
+      if (ch === undefined || src[i + n - 1] !== "'") throw new Oops(line, "string");
+      toks.push({ t: "num", v: ch.charCodeAt(0), line }); i += n; continue;
+    }
+    OP.lastIndex = i; m = OP.exec(src);
+    if (!m) throw new Oops(line, "char", c);
+    push("op", m[0]); i = OP.lastIndex;
+  }
+  push("eof"); return toks;
+}
+function parseC(src) {
+  const toks = lexC(src.replace(/\r\n?/g, "\n")); let p = 0, loop = 0, inInit = 0, locals = null;
+  // structs = name -> its fields as [name, spec]; a spec says how to make a zero value: {i}, {p}, {str}, {a: n, of}, {s: fields}
+  const structs = new Map(), fieldsAll = new Set(), globals = new Map(), cvals = new Map();
+  const tk = () => toks[p], op = (v) => toks[p].t === "op" && toks[p].v === v, kw = (v) => toks[p].t === "name" && toks[p].v === v;
+  const N = (k, line, o) => Object.assign({ k, line }, o);
+  const shown = () => { const t = tk(); return t.t === "eof" ? T2("el final del programa", "the end of the program") : t.t === "eol" ? T2("el final de la línea", "the end of the line") : '"' + t.v + '"'; };
+  const fail = (key, ...a) => { throw new Oops(tk().line, key, ...a); };
+  const last = () => toks[Math.max(0, p - 1)].line;
+  const want = (what) => { throw new Oops(last(), "expect", what, shown()); };
+  const eat = (v) => { if (!op(v)) want('"' + v + '"'); p++; };
+  const semi = () => { if (!op(";")) throw new Oops(last(), "semi"); p++; };
+  const name = () => { const t = tk(); if (t.t === "name" && CUNSUP.has(t.v)) fail("kw", '"' + t.v + '"'); if (t.t !== "name" || CKW.has(t.v)) want(T2("un nombre", "a name")); p++; return t.v; };
+  const call = (fn, args, line) => N("call", line, { f: N("name", line, { n: fn }), args });
+  const zero = (sp, line) => call("c_new", [N("str", line, { v: JSON.stringify(sp) })], line);
+  const isType = (t) => t.t === "name" && (CBASE.has(t.v) || structs.has(t.v) || ["const", "static", "volatile", "struct", "float", "double"].includes(t.v));
+  function baseType() {
+    let konst = false, base = null;
+    for (;;) {
+      const t = tk(); if (t.t !== "name") break;
+      if (t.v === "const") { konst = true; p++; }
+      else if (t.v === "static" || t.v === "volatile") p++;
+      else if (t.v === "float" || t.v === "double") fail("nofloat");
+      else if (t.v === "struct") { p++; base = name(); if (!structs.has(base)) throw new Oops(last(), "ctype", base); }
+      else if (CBASE.has(t.v)) { p++; if (!base || base === "unsigned" || base === "signed") base = t.v; }
+      else if (structs.has(t.v) && !base) { p++; base = t.v; }
+      else break;
+    }
+    if (!base) want(T2("un tipo, como int o s16", "a type, like int or s16"));
+    return { base, konst };
+  }
+  function constInt(e) {
+    const OPS = { add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, tdiv: (a, b) => Math.trunc(a / b), rem: (a, b) => a % b, shl: (a, b) => a << b, shr: (a, b) => a >> b };
+    const v = (e) => (e.k === "num" ? e.v : e.k === "name" && cvals.has(e.n) ? cvals.get(e.n) : e.k === "neg" ? -v(e.a) : e.k === "bin" && OPS[e.op] ? OPS[e.op](v(e.a), v(e.b)) : NaN);
+    const n = v(e); if (!Number.isInteger(n) || n < 0 || n > 4096) throw new Oops(e.line, "csize"); return n;
+  }
+  function declarator(bt) {
+    let ptr = 0; while (op("*")) { p++; ptr++; if (kw("const")) p++; }
+    const n = name(); let dims = [];
+    while (op("[")) { p++; if (op("]")) dims.push(-1); else dims.push(constInt(expr())); eat("]"); }
+    let sp = ptr ? { p: 1 } : structs.has(bt.base) ? { s: structs.get(bt.base) } : { i: 1 };
+    if (bt.base === "char" && !ptr && dims.length) { dims = dims.slice(0, -1); sp = { str: 1 }; } // char name[16] is a text
+    for (let k = dims.length - 1; k >= 0; k--) sp = { a: dims[k], of: sp };
+    return { n, spec: sp, konst: bt.konst && !ptr && !dims.length };
+  }
+  function structBody(fs) {
+    eat("{");
+    while (!op("}")) {
+      const bt = baseType();
+      for (;;) { const d = declarator(bt); if (d.spec.a < 0) fail("csize"); fs.push([d.n, d.spec]); fieldsAll.add(d.n); if (!op(",")) break; p++; }
+      semi();
+    }
+    p++; return fs;
+  }
+  // {1, 2, 3} for an array, {1, 2} or {.x = 1} for a struct; what is not given starts at zero
+  function init(sp, line) {
+    if (op("{")) {
+      const l = tk().line; p++;
+      if (sp.a) {
+        const xs = []; while (!op("}")) { xs.push(init(sp.of, l)); if (!op("}")) eat(","); } p++;
+        if (sp.a < 0) sp.a = xs.length;
+        if (xs.length > sp.a) throw new Oops(l, "cmany", sp.a, xs.length);
+        while (xs.length < sp.a) xs.push(zero(sp.of, l));
+        return N("list", l, { xs });
+      }
+      if (sp.s) {
+        const vals = new Map(); let k = 0;
+        while (!op("}")) {
+          let f; if (op(".")) { p++; f = name(); eat("="); } else { if (k >= sp.s.length) throw new Oops(l, "cmany", sp.s.length, k + 1); f = sp.s[k][0]; }
+          const fs = sp.s.find((x) => x[0] === f); if (!fs) throw new Oops(tk().line, "field", f);
+          vals.set(f, init(fs[1], l)); k = sp.s.indexOf(fs) + 1; if (!op("}")) eat(",");
+        }
+        p++; return N("dict", l, { ps: sp.s.map(([f, s]) => [N("str", l, { v: f }), vals.get(f) || zero(s, l)]) });
+      }
+      fail("syntax", shown());
+    }
+    const e = expr();
+    return sp.s ? call("rs_clone", [e], line) : e; // in C, giving a struct to another copies it
+  }
+  function decl(list, global) {
+    const bt = baseType();
+    for (;;) {
+      const line = tk().line, d = declarator(bt); let e;
+      if (op("=")) { p++; if (global) inInit++; e = init(d.spec, line); if (global) inInit--; }
+      else { if (d.spec.a < 0) throw new Oops(line, "csize"); e = zero(d.spec, line); }
+      (global ? globals : locals).set(d.n, { konst: d.konst });
+      if (global && d.konst) try { cvals.set(d.n, constInt(e)); } catch { /* not a number known before running */ }
+      list.push(N("assign", line, { ts: [N("name", line, { n: d.n })], e }));
+      if (!op(",")) break; p++;
+    }
+    semi();
+  }
+  function func(b) {
+    const line = tk().line; baseType(); while (op("*")) p++;
+    const fname = name(), params = []; eat("("); locals = new Map();
+    if (kw("void") && toks[p + 1].t === "op" && toks[p + 1].v === ")") p++;
+    while (!op(")")) { const d = declarator(baseType()); params.push({ n: d.n, d: null }); locals.set(d.n, { konst: d.konst }); if (!op(")")) eat(","); }
+    p++;
+    if (op(";")) { p++; locals = null; return; } // a prototype says a function exists; here every function can already be used
+    const body = block();
+    // the globals a function changes stay global: what Python says with "global"
+    body.unshift(N("global", line, { names: [...globals.keys()].filter((n) => !locals.has(n)) }));
+    b.push(N("def", line, { name: fname, params, body })); locals = null;
+  }
+  function program() {
+    const b = [];
+    while (tk().t !== "eof") {
+      const t = tk(), line = t.line;
+      if (t.t === "define") {
+        p++; inInit++; const e = expr(); inInit--; if (tk().t !== "eol") fail("syntax", shown()); p++;
+        globals.set(t.v, { konst: true }); try { cvals.set(t.v, constInt(e)); } catch { /* a text or a sum of unknowns */ }
+        b.push(N("assign", line, { ts: [N("name", line, { n: t.v })], e })); continue;
+      }
+      if (kw("typedef")) {
+        p++; if (!kw("struct")) fail("kw", '"typedef"'); p++;
+        const tag = tk().t === "name" ? name() : null, fs = [];
+        if (tag) structs.set(tag, structs.get(tag) || fs);
+        const got = op("{") ? structBody(fs) : structs.get(tag); const n = name(); semi();
+        if (tag) structs.set(tag, got); structs.set(n, got); continue;
+      }
+      if (kw("struct") && toks[p + 2].t === "op" && toks[p + 2].v === "{") { p++; const tag = name(), fs = []; structs.set(tag, fs); structBody(fs); semi(); continue; }
+      if (!isType(t)) { if (t.t === "name" && CUNSUP.has(t.v)) fail("kw", '"' + t.v + '"'); fail("ctop"); }
+      const s = p; baseType(); while (op("*")) p++;
+      const isFn = tk().t === "name" && toks[p + 1].t === "op" && toks[p + 1].v === "("; p = s;
+      if (isFn) func(b); else decl(b, true);
+    }
+    return b;
+  }
+  function block() { eat("{"); const b = []; while (!op("}")) { if (tk().t === "eof") want('"}"'); stmt(b); } p++; return b; }
+  function body() { if (op("{")) return block(); const b = []; stmt(b); return b; }
+  function stmt(b) {
+    const t = tk(), line = t.line;
+    if (op("{")) { b.push(...block()); return; }
+    if (op(";")) { p++; return; }
+    if (t.t === "name") {
+      if (CUNSUP.has(t.v)) fail("kw", '"' + t.v + '"');
+      if (isType(t)) { decl(b, false); return; }
+      if (t.v === "if") { p++; eat("("); const c = expr(); eat(")"); const a = body(); let e = null; if (kw("else")) { p++; e = body(); } b.push(N("if", line, { c, a, b: e })); return; }
+      if (t.v === "while") { p++; eat("("); const c = expr(); eat(")"); loop++; const bd = body(); loop--; b.push(N("while", line, { c, body: bd })); return; }
+      if (t.v === "for") {
+        p++; eat("("); const ini = [], step = [];
+        if (op(";")) p++; else if (isType(tk())) decl(ini, false); else { simple(ini); semi(); }
+        const c = op(";") ? null : expr(); eat(";");
+        if (!op(")")) { simple(step); while (op(",")) { p++; simple(step); } }
+        eat(")"); loop++; const bd = body(); loop--;
+        b.push(N("cfor", line, { init: ini, c, step, body: bd })); return;
+      }
+      if (t.v === "return") { p++; const e = op(";") ? null : expr(); semi(); b.push(N("return", line, { e })); return; }
+      if (t.v === "break" || t.v === "continue") { if (!loop) fail("brk"); p++; semi(); b.push(N(t.v, line)); return; }
+    }
+    simple(b); semi();
+  }
+  function writable(e) {
+    let x = e; while (x.k === "idx") x = x.a;
+    if (x.k !== "name") throw new Oops(e.line, "target");
+    const v = (locals && locals.get(x.n)) || globals.get(x.n);
+    if (!v) throw new Oops(e.line, "name", x.n);
+    if (e.k === "name" && v.konst) throw new Oops(e.line, "konst", x.n);
+  }
+  const incr = (e, o, line) => { writable(e); return N("aug", line, { t: e, op: o === "++" ? "add" : "sub", e: N("num", line, { v: 1 }) }); };
+  // what can stand on its own: x = 1;  x += 1;  x++;  f();
+  function simple(b) {
+    const line = tk().line;
+    if (op("++") || op("--")) { const o = tk().v; p++; b.push(incr(unary(), o, line)); return; }
+    const e = expr();
+    if (op("++") || op("--")) { const o = tk().v; p++; b.push(incr(e, o, line)); return; }
+    if (op("=")) { p++; const v = expr(); if (op("++") || op("--")) fail("cincr"); writable(e); b.push(N("assign", line, { ts: [e], e: v })); return; }
+    if (tk().t === "op" && CAUG[tk().v]) { const o = CAUG[tk().v]; p++; const v = expr(); writable(e); b.push(N("aug", line, { t: e, op: o, e: v })); return; }
+    b.push(N("expr", line, { e }));
+  }
+  function expr() { const c = lor(); if (!op("?")) return c; const l = tk().line; p++; const a = expr(); eat(":"); return N("tern", l, { c, a, b: expr() }); }
+  function unary() {
+    const l = tk().line;
+    if (op("-")) { p++; return N("neg", l, { a: unary() }); }
+    if (op("+")) { p++; return unary(); }
+    if (op("!")) { p++; return N("not", l, { a: unary() }); }
+    if (op("~")) { p++; return N("bin", l, { op: "bxor", a: unary(), b: N("num", l, { v: -1 }) }); }
+    if (op("&")) { p++; return N("ref", l, { a: unary() }); } // scanf can write through a simple address; other pointers stay simulated
+    if (op("*")) { p++; return unary(); }
+    if (op("++") || op("--")) fail("cincr");
+    if (op("(") && isType(toks[p + 1])) { p++; baseType(); while (op("*")) p++; eat(")"); return unary(); } // (s16) x: every number is whole already
+    return postfix();
+  }
+  function postfix() {
+    let a = atom();
+    for (;;) {
+      const l = tk().line;
+      if (op("(")) {
+        if (inInit) fail("cglobal");
+        p++; const args = []; while (!op(")")) { args.push(expr()); if (!op(")")) eat(","); } p++;
+        a = N("call", l, { f: a, args });
+      } else if (op("[")) { p++; const i = expr(); eat("]"); a = N("idx", l, { a, i }); }
+      else if (op(".") || op("->")) { p++; const n = name(); if (!fieldsAll.has(n)) throw new Oops(l, "field", n); a = N("idx", l, { a, i: N("str", l, { v: n }) }); }
+      else return a;
+    }
+  }
+  function atom() {
+    const t = tk(), l = t.line;
+    if (t.t === "num") { if (t.f) fail("nofloat"); p++; return N("num", l, { v: t.v }); }
+    if (t.t === "str") { p++; let v = t.v; while (tk().t === "str") v += toks[p++].v; return N("str", l, { v }); }
+    if (t.t === "name") {
+      if (t.v === "true" || t.v === "false") { p++; return N("const", l, { v: t.v }); }
+      if (t.v === "float" || t.v === "double") fail("nofloat");
+      if (CUNSUP.has(t.v)) fail("kw", '"' + t.v + '"');
+      if (CKW.has(t.v)) fail("syntax", shown());
+      p++; return N("name", l, { n: t.v });
+    }
+    if (op("(")) { p++; const e = expr(); eat(")"); return e; }
+    fail("syntax", shown());
+  }
+  // C's order: * / %, then + -, then << >>, then comparisons, then & ^ |, then && and ||
+  const level = (next, ops, make) => () => { let a = next(); while (tk().t === "op" && Object.hasOwn(ops, tk().v)) { const t = tk(); p++; a = make(ops[t.v], a, next(), t.line); } return a; };
+  const bin = (o, a, b, line) => N("bin", line, { op: o, a, b }), cmp = (o, a, b, line) => N("cmp", line, { ops: [o], xs: [a, b] });
+  const mul = level(unary, { "*": "mul", "/": "tdiv", "%": "rem" }, bin), add = level(mul, { "+": "add", "-": "sub" }, bin), shift = level(add, { "<<": "shl", ">>": "shr" }, bin);
+  const rel = level(shift, { "<": "lt", ">": "gt", "<=": "le", ">=": "ge" }, cmp), eq = level(rel, { "==": "eq", "!=": "ne" }, cmp);
+  const band = level(eq, { "&": "band" }, bin), bxor = level(band, { "^": "bxor" }, bin), bor = level(bxor, { "|": "bor" }, bin);
+  const land = level(bor, { "&&": "and" }, (o, a, b, l) => N("and", l, { a, b })), lor = level(land, { "||": "or" }, (o, a, b, l) => N("or", l, { a, b }));
+  return program();
+}
 const LANGS = {
   python: { name: "Python", ext: "py", parse: parsePython, words: [...KW], cm: /#.*/g },
   // entry: the console calls main() once, and hands what init() gives back to update(g) and draw(g)
   rust: { name: "Rust", ext: "rs", parse: parseRust, words: [...RKW, "Some", "None"], cm: /\/\/.*/g, entry: true },
+  // gen: every function is a generator and main() runs until SYS_doVBlankProcess() hands each frame to the console
+  c: { name: "C", ext: "c", parse: parseC, words: [...CKW, "include", "define", "TRUE", "FALSE", "NULL", "fix16"], cm: /\/\/.*|\/\*[\s\S]*?\*\//g, gen: true },
 };
 
 // ===================================================================== tree -> JavaScript
 // B = the names every program can use (print, len, spr...). The JavaScript calls the helpers of R (see runtime).
-function gen(ast, B) {
+function gen(ast, B, opt = {}) {
   let sc, uid = 0;
+  const fns = new Set(ast.filter((s) => s.k === "def").map((s) => s.name)); // with opt.gen they are generators, called with yield*
   const tnames = (t, set) => { if (t.k === "name") set.add(t.n); else if (t.k === "tuple") t.xs.forEach((x) => tnames(x, set)); };
   const assigned = (body, names, globals) => {
     for (const s of body) {
@@ -818,6 +1111,7 @@ function gen(ast, B) {
       else if (s.k === "aug") tnames(s.t, names);
       else if (s.k === "for") { tnames(s.tg, names); assigned(s.body, names, globals); }
       else if (s.k === "while") assigned(s.body, names, globals);
+      else if (s.k === "cfor") { assigned(s.init, names, globals); assigned(s.step, names, globals); assigned(s.body, names, globals); }
       else if (s.k === "if") { assigned(s.a, names, globals); if (s.b) assigned(s.b, names, globals); }
       else if (s.k === "def") names.add(s.name);
       else if (s.k === "global") s.names.forEach((n) => globals.add(n));
@@ -832,15 +1126,19 @@ function gen(ast, B) {
       case "str": return JSON.stringify(e.v);
       case "const": return e.v;
       case "name": return look(e.n, e.line);
+      case "ref": return "({get value(){return " + E(e.a) + ";},set value(x){" + E(e.a) + "=x;}})";
       case "list": case "tuple": return "[" + list(e.xs) + "]";
       case "dict": return "new Map([" + e.ps.map(([k, v]) => "[" + E(k) + "," + E(v) + "]").join(",") + "])";
       case "bin": return "R." + e.op + "(" + E(e.a) + "," + E(e.b) + ")";
       case "neg": return "R.neg(" + E(e.a) + ")";
       case "not": return "!R.t(" + E(e.a) + ")";
-      case "and": case "or": return "R." + e.k + "(" + E(e.a) + ",()=>" + E(e.b) + ")";
+      case "and": case "or": return opt.gen ? "(R.t(" + E(e.a) + ")" + (e.k === "and" ? "&&" : "||") + "R.t(" + E(e.b) + "))" : "R." + e.k + "(" + E(e.a) + ",()=>" + E(e.b) + ")";
       case "cmp": { const xs = e.xs.map(E); return "(" + e.ops.map((o, i) => "R." + o + "(" + xs[i] + "," + xs[i + 1] + ")").join("&&") + ")"; }
       case "tern": return "(R.t(" + E(e.c) + ")?" + E(e.a) + ":" + E(e.b) + ")";
-      case "call": return e.f.k === "attr" ? "R.m(" + E(e.f.a) + "," + JSON.stringify(e.f.n) + ",[" + list(e.args) + "])" : "R.r(" + e.line + "," + E(e.f) + "(" + list(e.args) + "))";
+      case "call":
+        if (opt.gen && e.f.k === "name" && fns.has(e.f.n)) return "R.r(" + e.line + ",(yield* " + E(e.f) + "(" + list(e.args) + ")))";
+        if (opt.gen && e.f.k === "name" && e.f.n === "SYS_doVBlankProcess") return "R.r(" + e.line + ",(yield 0))";
+        return e.f.k === "attr" ? "R.m(" + E(e.f.a) + "," + JSON.stringify(e.f.n) + ",[" + list(e.args) + "])" : "R.r(" + e.line + "," + E(e.f) + "(" + list(e.args) + "))";
       case "idx": return "R.get(" + E(e.a) + "," + E(e.i) + ")";
       case "slice": return "R.slice(" + E(e.a) + "," + (e.lo ? E(e.lo) : "null") + "," + (e.hi ? E(e.hi) : "null") + ")";
       case "attr": return "R.attr(" + E(e.a) + "," + JSON.stringify(e.n) + ")";
@@ -869,13 +1167,15 @@ function gen(ast, B) {
       case "aug": if (s.t.k === "name") { const n = look(s.t.n, s.line); return at + n + "=R." + s.op + "(" + n + "," + E(s.e) + ");"; } { const o = "$o" + ++uid, k = "$k" + uid; return at + "{const " + o + "=" + E(s.t.a) + "," + k + "=" + E(s.t.i) + ";R.set(" + o + "," + k + ",R." + s.op + "(R.get(" + o + "," + k + ")," + E(s.e) + "));}"; }
       case "if": return at + "if(R.t(" + E(s.c) + ")){" + body(s.a) + "}" + (s.b ? "else{" + body(s.b) + "}" : "");
       case "while": return at + "while(R.t(" + E(s.c) + ")){R.tick();" + body(s.body) + "R.l=" + s.line + ";}";
+      // C's for: the step runs at the top of every turn but the first, so continue still runs it
+      case "cfor": { const f = "$f" + ++uid; return at + "{" + body(s.init) + "let " + f + "=1;for(;;){if(" + f + ")" + f + "=0;else{" + body(s.step) + "}R.l=" + s.line + ";if(!R.t(" + (s.c ? E(s.c) : "true") + "))break;R.tick();" + body(s.body) + "}}"; }
       case "for": { const i = "$i" + ++uid; return at + "for(const " + i + " of R.iter(" + E(s.it) + ")){R.tick();" + store(s.tg, i) + body(s.body) + "}"; }
       case "def": {
         const g = new Set(), loc = new Set(), params = s.params.map((x) => x.n); assigned(s.body, loc, g); g.forEach((n) => loc.delete(n));
         const defs = s.params.map((x) => (x.d ? E(x.d) : null)), min = s.params.filter((x) => !x.d).length, max = params.length;
         sc = { names: new Set([...params, ...loc]), parent: sc };
         const locals = [...loc].filter((n) => !params.includes(n));
-        const code = "function(" + params.map((n, i) => "v_" + n + (defs[i] ? "=" + defs[i] : "")).join(",") + "){if(arguments.length<" + min + "||arguments.length>" + max + ")R.args(" + JSON.stringify(s.name) + "," + min + "," + max + ",arguments.length);R.tick();" + (locals.length ? "let " + locals.map((n) => "v_" + n).join(",") + ";" : "") + body(s.body) + "return null;}";
+        const code = "function" + (opt.gen ? "*" : "") + "(" + params.map((n, i) => "v_" + n + (defs[i] ? "=" + defs[i] : "")).join(",") + "){if(arguments.length<" + min + "||arguments.length>" + max + ")R.args(" + JSON.stringify(s.name) + "," + min + "," + max + ",arguments.length);R.tick();" + (locals.length ? "let " + locals.map((n) => "v_" + n).join(",") + ";" : "") + body(s.body) + "return null;}";
         sc = sc.parent; return at + look(s.name, s.line) + "=" + code + ";";
       }
       case "return": return at + "return " + (s.e ? E(s.e) : "null") + ";";
@@ -909,7 +1209,8 @@ function runtime() {
   const lt = ord((a, b) => a < b, "<");
   Object.assign(R, {
     bad, typ, isn, str, eq, t, iter, lt, index,
-    tdiv: nums((a, b) => (b ? Math.trunc(a / b) : bad("zero")), "/"), rem: nums((a, b) => (b ? a % b : bad("zero")), "%"),
+    tdiv: nums((a, b) => (b ? Math.trunc(a / b) : bad("zero")), "/"), shl: nums((a, b) => a << b, "<<"), shr: nums((a, b) => a >> b, ">>"),
+    band: nums((a, b) => a & b, "&"), bor: nums((a, b) => a | b, "|"), bxor: nums((a, b) => a ^ b, "^"), rem: nums((a, b) => (b ? a % b : bad("zero")), "%"),
     tick() { if (++R.n > R.max) bad("loop"); },
     r(l, v) { R.l = l; return v; },
     and: (a, f) => (t(a) ? f() : a), or: (a, f) => (t(a) ? a : f()),
@@ -1089,6 +1390,85 @@ function engine(R, B, st, rnd) {
   // Rust has no optional values, so the longer forms have their own names
   B.sprf = B.spr; B.sprx = B.spr; B.pbtn = B.btn; B.pbtnp = B.btnp;
 }
+// The console as a Mega Drive (for C): nothing is painted pixel by pixel. The program tells the video chip (VDP) what to show,
+// a background colour, one plane of 8 x 8 tiles that scrolls, up to 80 sprites and a layer of text, and st.vblank() draws it.
+// The names are those of SGDK, the kit the Mega Drive is programmed with today, but the functions are simpler.
+function megadrive(R, B, st, rnd, input) {
+  const { bad, typ, isn, str } = R, px = st.px;
+  const N = (v) => (isn(v) ? Math.trunc(+v) : v === undefined ? bad("few") : bad("needn", typ(v)));
+  const plane = new Uint8Array(768), txt = new Array(512).fill(" "); // the plane is 48 x 16 tiles, the text 32 x 16 letters of 4 x 8
+  let bg = 0, hs = 0, vs = 0, table = [], shown = [], pbuf = "";
+  const isSpr = (s) => (s && s.__spr ? s : bad("nospr"));
+  const put = (x, y, c) => { if (x >= 0 && x < 128 && y >= 0 && y < 128) px[y * 128 + x] = c; };
+  const sprite = (n, x, y, flip) => { const sx = (n % 8) * 8, sy = (n >> 3) * 8; for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const c = st.sheet[(sy + j) * 64 + sx + (flip ? 7 - i : i)]; if (c) put(x + i, y + j, c); } };
+  const glyph = (ch, x, y) => {
+    let k = ch.charCodeAt(0) - 32; if (ch === "¡") k = 64; else if (ch === "¿") k = 65; else if (k > 63) k = -1;
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) put(x + i, y + j, 0);
+    if (k >= 0) for (let r = 0; r < 5; r++) { const bits = +FONT[k * 5 + r]; for (let b = 0; b < 3; b++) if (bits & (4 >> b)) put(x + b, y + 2 + r, 7); }
+  };
+  st.vblank = () => {
+    px.fill(bg);
+    for (let sy = 0; sy < 128; sy++) for (let sx = 0; sx < 128; sx++) {
+      const wx = sx - hs, wy = sy + vs; if (wx < 0 || wy < 0 || wx >= 384 || wy >= 128) continue;
+      const t = plane[(wy >> 3) * 48 + (wx >> 3)]; if (!t) continue;
+      const c = st.sheet[((t >> 3) * 8 + (wy & 7)) * 64 + (t % 8) * 8 + (wx & 7)]; if (c) px[sy * 128 + sx] = c;
+    }
+    for (let i = shown.length - 1; i >= 0; i--) if (shown[i].vis) sprite(shown[i].n, shown[i].x, shown[i].y, shown[i].flip); // the first sprite is on top
+    for (let k = 0; k < 512; k++) if (txt[k] !== " ") glyph(txt[k], (k % 32) * 4, (k >> 5) * 8);
+  };
+  const clean = (s) => str(s).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const cfmt = (f, a) => {
+    f = str(f); const need = (f.match(/%[-0]?\d*(?:\.\d+)?[diuxXcs]/g) || []).length; if (need !== a.length) bad("fmt", need, a.length);
+    let k = 0;
+    return f.replace(/%([-0]?)(\d*)(?:\.\d+)?([diuxXcs%])/g, (m, fl, w, c) => {
+      if (c === "%") return "%";
+      const v = a[k++]; let s = c === "s" ? (v === null ? "(null)" : str(v)) : c === "c" ? String.fromCharCode(N(v)) : c === "x" || c === "X" ? (N(v) >>> 0).toString(16) : String(N(v));
+      if (c === "X") s = s.toUpperCase();
+      return w ? (fl === "-" ? s.padEnd(+w) : s.padStart(+w, fl === "0" ? "0" : " ")) : s;
+    });
+  };
+  const specs = new Map(), make = (sp) => (sp.a ? Array.from({ length: sp.a }, () => make(sp.of)) : sp.s ? new Map(sp.s.map(([k, v]) => [k, make(v)])) : sp.p ? null : sp.str ? "" : 0);
+  // what the other languages have and C does not: the drawing of PICO-8 and Python's functions
+  for (const n of "cls pset pget rect rectfill circ circfill line text spr sprf sprx btn btnp pbtn pbtnp camera mget mset rnd flr LEFT RIGHT UP DOWN Z X print len range int float str bool min max round sum sorted list enumerate math".split(" ")) delete B[n];
+  Object.assign(B, {
+    TRUE: 1, FALSE: 0, NULL: null, BG_A: 0, JOY_1: 0, JOY_2: 1, VISIBLE: 1, HIDDEN: 0,
+    BUTTON_UP: 1, BUTTON_DOWN: 2, BUTTON_LEFT: 4, BUTTON_RIGHT: 8, BUTTON_B: 16, BUTTON_C: 32, BUTTON_A: 64, BUTTON_START: 128,
+    SOUND_PCM_CH2: 2,
+    c_new: (j) => { let sp = specs.get(j); if (!sp) specs.set(j, (sp = JSON.parse(j))); return make(sp); },
+    printf: (f, ...a) => { pbuf += cfmt(f, a); const ls = pbuf.split("\n"); pbuf = ls.pop(); ls.forEach((s) => st.io.print(s)); return null; },
+    scanf: (f, ref) => { if (!ref || typeof ref !== "object" || !("value" in ref)) bad("needn", typ(ref)); B.__flush(); const raw = str(input("")); const m = /%[diuxc]/.exec(str(f)); if (!m) return 0; const n = m[0] === "%c" ? (raw.charCodeAt(0) || 0) : (parseInt(raw, m[0] === "%x" ? 16 : 10) || 0); ref.value = n; return 1; },
+    __flush: () => { if (pbuf) st.io.print(pbuf); pbuf = ""; },
+    atoi: (s) => { const m = /^\s*[-+]?\d+/.exec(str(s)); return m ? parseInt(m[0], 10) : 0; },
+    random: () => Math.floor(rnd() * 65536),
+    // SGDK stores fractions as signed 16.16 integers; the editor only accepts whole-number literals.
+    FIX16: (n) => Math.trunc(N(n) * 65536), fix16Add: (a, b) => N(a) + N(b), fix16Sub: (a, b) => N(a) - N(b),
+    fix16Mul: (a, b) => Math.trunc(N(a) * N(b) / 65536), fix16Div: (a, b) => b ? Math.trunc(N(a) * 65536 / N(b)) : bad("zero"),
+    fix16ToInt: (a) => Math.trunc(N(a) / 65536), fix16ToRoundedInt: (a) => Math.round(N(a) / 65536),
+    SYS_doVBlankProcess: () => null, // the generated code turns it into a pause until the next frame
+    JOY_readJoypad: (j) => { const o = N(j) === 1 ? 6 : 0, k = st.keys; return (k[o + 2] ? 1 : 0) | (k[o + 3] ? 2 : 0) | (k[o] ? 4 : 0) | (k[o + 1] ? 8 : 0) | (k[o + 5] ? 16 : 0) | (k[o + 4] ? 64 : 0); },
+    VDP_setBackgroundColor: (c) => { bg = N(c) & 15; return null; },
+    VDP_drawText: (s, x, y) => { x = N(x); y = N(y); [...clean(s)].forEach((ch, i) => { if (x + i >= 0 && x + i < 32 && y >= 0 && y < 16) txt[y * 32 + x + i] = ch; }); return null; },
+    VDP_clearText: (x, y, w) => B.VDP_clearTextArea(x, y, w, 1),
+    VDP_clearTextArea: (x, y, w, h) => { x = N(x); y = N(y); for (let j = y; j < y + N(h); j++) for (let i = x; i < x + N(w); i++) if (i >= 0 && i < 32 && j >= 0 && j < 16) txt[j * 32 + i] = " "; return null; },
+    VDP_setTileMapXY: (pl, t, x, y) => { x = N(x); y = N(y); if (x >= 0 && x < 48 && y >= 0 && y < 16) plane[y * 48 + x] = N(t) & 63; return null; },
+    VDP_setHorizontalScroll: (pl, v) => { hs = N(v); return null; }, VDP_setVerticalScroll: (pl, v) => { vs = N(v); return null; },
+    MAP_getTile: (x, y) => { x = N(x); y = N(y); return x >= 0 && x < 48 && y >= 0 && y < 16 ? st.map[y * 48 + x] : 0; },
+    MAP_setTile: (x, y, t) => { x = N(x); y = N(y); if (x >= 0 && x < 48 && y >= 0 && y < 16) st.map[y * 48 + x] = N(t) & 63; return null; },
+    XGM_startPlayPCM: () => { if (st.sfx) st.sfx(1); return null; },
+    SPR_init: () => null,
+    SPR_addSprite: (n, x, y) => { if (table.length >= 80) bad("sprites"); const s = { __spr: 1, n: N(n) & 63, x: N(x), y: N(y), flip: false, vis: true }; table.push(s); return s; },
+    SPR_setPosition: (s, x, y) => { s = isSpr(s); s.x = N(x); s.y = N(y); return null; },
+    SPR_setFrame: (s, n) => { isSpr(s).n = N(n) & 63; return null; },
+    SPR_setHFlip: (s, f) => { isSpr(s).flip = R.t(f); return null; },
+    SPR_setVisibility: (s, v) => { isSpr(s).vis = R.t(v); return null; },
+    SPR_releaseSprite: (s) => { s = isSpr(s); table = table.filter((x) => x !== s); return null; },
+    SPR_reset: () => { table = []; return null; },
+    SPR_update: () => { shown = table.map((s) => ({ ...s })); return null; },
+    // the network lesson: send the first n numbers of an array; recv copies a message into an array and answers TRUE, or FALSE if none is waiting
+    send: (a, n) => { if (!Array.isArray(a)) bad("needn", typ(a)); if (st.io.net) st.io.net.send(pack(a.slice(0, N(n)))); return null; },
+    recv: (a) => { const v = st.io.net ? st.io.net.recv() : undefined; if (v === undefined) return 0; const m = unpack(v); if (Array.isArray(a) && Array.isArray(m)) m.forEach((x, i) => { if (i < a.length && typeof x === "number") a[i] = Math.trunc(x); }); return 1; },
+  });
+}
 // A value of a program as plain data for a message, and back. What arrives comes from outside, so unpack trusts nothing.
 const pack = (v, d = 0) => d > 6 ? null : Array.isArray(v) ? v.slice(0, 64).map((x) => pack(x, d + 1))
   : v instanceof Map ? { $d: [...v].slice(0, 64).map(([k, x]) => [pack(k, d + 1), pack(x, d + 1)]) }
@@ -1104,17 +1484,23 @@ function machine({ src, lang = "python", sheet, map, io }) {
   let looping = false, h = null, state = [];
   const B = builtins(R, { print: io.print, rnd: io.rnd, input: (q) => (looping ? R.bad("input") : io.input(q)) });
   engine(R, B, st, io.rnd);
-  const js = gen(LANGS[lang].parse(src), B);
-  const safe = (f) => { try { return f(); } catch (e) { if (e instanceof Oops || e instanceof NeedInput) throw e; throw new Oops(R.l, e instanceof RangeError ? "deep" : e instanceof TypeError ? "call" : "js", e.message); } };
+  const L = LANGS[lang]; if (L.gen) megadrive(R, B, st, io.rnd, (q) => (looping ? R.bad("input") : io.input(q)));
+  const js = gen(L.parse(src), B, { gen: !!L.gen });
+  let co = null, over = false;
+  const safe = (f) => { try { return f(); } catch (e) { if (e instanceof Oops && L.gen && e.key === "loop") throw new Oops(e.line, "loopc"); if (e instanceof Oops || e instanceof NeedInput) throw e; throw new Oops(R.l, e instanceof RangeError ? "deep" : e instanceof TypeError ? "call" : "js", e.message); } };
+  // one frame of a C program: it runs up to the next SYS_doVBlankProcess(), then the chip draws
+  const step = () => { const r = safe(() => co.next()); st.vblank(); if (r.done) { over = true; B.__flush(); } return !r.done; };
   return {
     st, js,
     // runs the program from the top; true when it has update() or draw() and wants to be called 30 times a second
     start() {
       R.n = 0; R.max = 3e6; h = safe(() => new Function("R", "B", js)(R, B));
+      if (L.gen) { if (!h.main) throw new Oops(1, "nomain"); co = h.main(); const more = step(); looping = true; R.max = 4e5; return more; }
       if (LANGS[lang].entry) { if (!h.main && !h.update && !h.draw) throw new Oops(1, "nomain"); safe(() => { if (h.main) h.main(); if (h.init) state = [h.init()]; }); }
       looping = true; R.max = 4e5; return !!(h.update || h.draw);
     },
-    frame() { R.n = 0; safe(() => { if (h.update) h.update(...state); if (h.draw) h.draw(...state); }); st.prev.set(st.keys); },
+    // false when a C program has ended
+    frame() { if (L.gen) { if (over) return false; R.n = 0; return step(); } R.n = 0; safe(() => { if (h.update) h.update(...state); if (h.draw) h.draw(...state); }); st.prev.set(st.keys); },
   };
 }
 
@@ -3319,9 +3705,144 @@ Each window moves only its own player and draws the other where the last message
 
 Over the internet it works the same, only the messages take time: that is why in network games the other player sometimes moves in jumps.`, "Make each window move its square and see the other one's. Then send the colour too, as a third number."] },
 };
+// The C course is a set of small Mega Drive exercises, then a playable capstone. Every snippet is valid C99 plus the SGDK-shaped pocket.h API.
+const CCOURSE = {
+  hello: ["printf", `int main(void) {\n    printf(\"HOLA, MUNDO\\n\");\n    printf(\"MI METROIDVANIA\\n\");\n    return 0;\n}`, ["printf("]],
+  vars: ["int", `int main(void) {\n    int vidas = 3;\n    int oro = 10;\n    oro += 5;\n    oro *= 2;\n    printf(\"VIDAS %d ORO %d\\n\", vidas, oro);\n    return 0;\n}`, ["int vidas", "oro *="]],
+  input: ["scanf", `int main(void) {\n    int vidas;\n    printf(\"ESCRIBE TUS VIDAS: \" );\n    scanf(\"%d\", &vidas);\n    printf(\"EMPIEZAS CON %d VIDAS\\n\", vidas);\n    return 0;\n}`, ["scanf(", "&vidas"]],
+  if: ["if", `int main(void) {\n    int oro = 60;\n    if (oro >= 50) {\n        printf(\"ESPADA COMPRADA\\n\");\n    } else {\n        printf(\"FALTA ORO\\n\");\n    }\n    return 0;\n}`, ["if (", "else"]],
+  while: ["while", `int main(void) {\n    int vida_jefe = 20;\n    while (vida_jefe > 0) {\n        vida_jefe -= 6;\n        printf(\"JEFE %d\\n\", vida_jefe);\n    }\n    return 0;\n}`, ["while (", "vida_jefe -="]],
+  for: ["for", `int main(void) {\n    int puntos = 0;\n    for (int i = 1; i <= 5; i++) {\n        puntos += 10;\n    }\n    printf(\"PUNTOS %d\\n\", puntos);\n    return 0;\n}`, ["for (", "i++"]],
+  lists: ["int enemigos", `int main(void) {\n    int enemigos[3] = { 2, 1, 3 };\n    for (int i = 0; i < 3; i++) {\n        printf(\"ENEMIGO %d VIDA %d\\n\", i, enemigos[i]);\n    }\n    return 0;\n}`, ["int enemigos[3]", "enemigos[i]"]],
+  functions: ["doble", `int doble(int n) {\n    return n * 2;\n}\nint main(void) {\n    printf(\"PODER %d\\n\", doble(21));\n    return 0;\n}`, ["int doble", "return"]],
+  dicts: ["struct Heroe", `typedef struct {\n    int vida;\n    int oro;\n} Heroe;\nint main(void) {\n    Heroe heroe = { .vida = 5, .oro = 10 };\n    heroe.oro += 10;\n    printf(\"VIDA %d ORO %d\\n\", heroe.vida, heroe.oro);\n    return 0;\n}`, ["Heroe", "heroe.vida"]],
+  screen: ["VDP_setBackgroundColor", `int main(void) {\n    VDP_setBackgroundColor(1);\n    VDP_drawText(\"MI PRIMERA SALA\", 3, 3);\n    VDP_setTileMapXY(BG_A, 16, 5, 12);\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["VDP_setBackgroundColor", "VDP_drawText"]],
+  loop: ["SYS_doVBlankProcess", `int x = 20;\nint main(void) {\n    while (1) {\n        VDP_clearTextArea(0, 0, 32, 16);\n        VDP_drawText(\"JUEGO EN MARCHA\", 2, 2);\n        x++;\n        SYS_doVBlankProcess();\n    }\n}`, ["while (1)", "SYS_doVBlankProcess"]],
+  keys: ["JOY_readJoypad", `int main(void) {\n    u16 keys = JOY_readJoypad(JOY_1);\n    if (keys & BUTTON_LEFT) printf(\"IZQUIERDA\");\n    if (keys & BUTTON_RIGHT) printf(\"DERECHA\");\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["JOY_readJoypad", "BUTTON_LEFT"]],
+  sprites: ["SPR_addSprite", `int main(void) {\n    SPR_init();\n    Sprite *hero = SPR_addSprite(1, 40, 80);\n    SPR_update();\n    SYS_doVBlankProcess();\n    return hero == NULL;\n}`, ["SPR_addSprite", "SPR_update"]],
+  gravity: ["fix16", `fix16 y;\nfix16 vy = 0;\nint main(void) {\n    y = FIX16(40);\n    vy = fix16Add(vy, FIX16(1));\n    y = fix16Add(y, vy);\n    printf(\"Y PIXEL %d\", fix16ToInt(y));\n    return 0;\n}`, ["FIX16(", "fix16Add"]],
+  jump: ["fix16Sub", `fix16 vy = 0;\nint main(void) {\n    u16 keys = JOY_readJoypad(JOY_1);\n    if (keys & BUTTON_B) vy = fix16Sub(0, FIX16(4));\n    printf(\"SALTO %d\", fix16ToInt(vy));\n    return 0;\n}`, ["BUTTON_B", "fix16Sub"]],
+  map: ["MAP_getTile", `int main(void) {\n    for (int y = 0; y < 16; y++) {\n        for (int x = 0; x < 48; x++) {\n            VDP_setTileMapXY(BG_A, MAP_getTile(x, y), x, y);\n        }\n    }\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["MAP_getTile", "VDP_setTileMapXY"]],
+  collide: ["bloque", `int bloque(int px, int py) {\n    int tx = px / 8;\n    int ty = py / 8;\n    return MAP_getTile(tx, ty) == 16;\n}\nint main(void) {\n    printf(\"BLOQUE %d\", bloque(32, 96));\n    return 0;\n}`, ["int bloque", "MAP_getTile"]],
+  camera: ["VDP_setHorizontalScroll", `int main(void) {\n    VDP_setHorizontalScroll(BG_A, -32);\n    VDP_drawText(\"EL ESCENARIO SE DESPLAZA\", 2, 2);\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["VDP_setHorizontalScroll"]],
+  anim: ["SPR_setFrame", `int main(void) {\n    SPR_init();\n    Sprite *hero = SPR_addSprite(1, 40, 80);\n    SPR_setFrame(hero, 2);\n    SPR_setHFlip(hero, TRUE);\n    SPR_update();\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["SPR_setFrame", "SPR_setHFlip"]],
+  enemies: ["Enemigo enemigos", `typedef struct {\n    int x;\n    int vida;\n} Enemigo;\nint main(void) {\n    Enemigo enemigos[2] = { { .x = 30, .vida = 2 }, { .x = 70, .vida = 3 } };\n    for (int i = 0; i < 2; i++) {\n        enemigos[i].x++;\n    }\n    printf(\"ENEMIGO EN %d\", enemigos[0].x);\n    return 0;\n}`, ["Enemigo enemigos[2]", "enemigos[i].x"]],
+  damage: ["vida--", `int vida = 3;\nint main(void) {\n    vida--;\n    if (vida <= 0) printf(\"FIN DEL JUEGO\");\n    else printf(\"TE QUEDAN %d VIDAS\", vida);\n    return 0;\n}`, ["vida--", "vida <= 0"]],
+  attack: ["BUTTON_B", `int main(void) {\n    u16 keys = JOY_readJoypad(JOY_1);\n    if (keys & BUTTON_B) {\n        VDP_drawText(\"GOLPE!\", 10, 6);\n        XGM_startPlayPCM(1, 1, SOUND_PCM_CH2);\n    }\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["BUTTON_B", "XGM_startPlayPCM"]],
+  bullets: ["Bala balas", `typedef struct { int x; int activo; } Bala;\nint main(void) {\n    Bala balas[4] = { { .x = 20, .activo = 1 } };\n    for (int i = 0; i < 4; i++) {\n        if (balas[i].activo) balas[i].x += 2;\n    }\n    printf(\"PROYECTIL %d\", balas[0].x);\n    return 0;\n}`, ["Bala balas[4]", "balas[i].x +="]],
+  triggers: ["MAP_setTile", `int puerta = 0;\nint main(void) {\n    int toca_orbe = 1;\n    if (toca_orbe) {\n        puerta = 1;\n        MAP_setTile(34, 12, 0);\n    }\n    printf(\"PUERTA %d\", puerta);\n    return 0;\n}`, ["toca_orbe", "MAP_setTile"]],
+  quests: ["llave", `int llaves = 0;\nint main(void) {\n    llaves++;\n    if (llaves > 0) VDP_drawText(\"LLAVE: VE A LA PUERTA\", 2, 2);\n    printf(\"LLAVES %d\", llaves);\n    return 0;\n}`, ["llaves++", "LLAVE"]],
+  ai: ["enemigo.x", `int enemigo_x = 80;\nint heroe_x = 40;\nint main(void) {\n    if (enemigo_x > heroe_x) enemigo_x--;\n    else enemigo_x++;\n    printf(\"EL ENEMIGO SIGUE: %d\", enemigo_x);\n    return 0;\n}`, ["enemigo_x > heroe_x", "enemigo_x--"]],
+  boss: ["JEFE_VIDA", `#define JEFE_VIDA 5\nint vida = JEFE_VIDA;\nint main(void) {\n    while (vida > 0) {\n        vida--;\n    }\n    VDP_drawText(\"JEFE VENCIDO\", 8, 8);\n    return 0;\n}`, ["#define JEFE_VIDA", "while (vida"]],
+  tiles: ["VDP_setTileMapXY", `int main(void) {\n    for (int y = 0; y < 16; y++) {\n        for (int x = 0; x < 48; x++) {\n            u8 tile = MAP_getTile(x, y);\n            VDP_setTileMapXY(BG_A, tile, x, y);\n        }\n    }\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["VDP_setTileMapXY", "MAP_getTile"]],
+  yours: ["fix16", `typedef struct { fix16 x; fix16 y; fix16 vx; fix16 vy; Sprite *spr; int grounded; } Hero;
+typedef struct { fix16 x; int life; Sprite *spr; } Slime;
+typedef struct { fix16 x; fix16 y; int active; Sprite *spr; } Shot;
+Hero hero;
+Slime slime;
+Shot shots[4];
+int lives = 3;
+int key = 0;
+int door = 0;
+int frame = 0;
+int solid(int x, int y) {
+    return MAP_getTile(x / 8, y / 8) == 16;
+}
+int main(void) {
+    SPR_init();
+    hero.x = FIX16(24); hero.y = FIX16(80); hero.vx = 0; hero.vy = 0; hero.grounded = 0;
+    hero.spr = SPR_addSprite(1, 24, 80);
+    slime.x = FIX16(88); slime.life = 3; slime.spr = SPR_addSprite(5, 88, 104);
+    for (int y = 0; y < 16; y++) {
+        for (int x = 0; x < 48; x++) VDP_setTileMapXY(BG_A, MAP_getTile(x, y), x, y);
+    }
+    while (1) {
+        u16 keys = JOY_readJoypad(JOY_1);
+        frame++;
+        if (keys & BUTTON_LEFT) hero.vx = fix16Sub(0, FIX16(2));
+        else if (keys & BUTTON_RIGHT) hero.vx = FIX16(2);
+        else hero.vx = 0;
+        if ((keys & BUTTON_B) && hero.grounded) { hero.vy = fix16Sub(0, FIX16(5)); hero.grounded = 0; }
+        hero.vy = fix16Add(hero.vy, FIX16(1));
+        hero.x = fix16Add(hero.x, hero.vx);
+        if (solid(fix16ToInt(hero.x), fix16ToInt(hero.y) + 7)) hero.x = fix16Sub(hero.x, hero.vx);
+        hero.y = fix16Add(hero.y, hero.vy);
+        if (hero.vy > 0 && solid(fix16ToInt(hero.x), fix16ToInt(hero.y) + 7)) { hero.y = FIX16(104); hero.vy = 0; hero.grounded = 1; }
+        if (keys & BUTTON_B && slime.life > 0) {
+            if (fix16ToInt(slime.x) - fix16ToInt(hero.x) < 20 && fix16ToInt(slime.x) - fix16ToInt(hero.x) > -12) { slime.life--; XGM_startPlayPCM(1, 1, SOUND_PCM_CH2); }
+        }
+        if ((keys & BUTTON_A) && frame % 8 == 0) {
+            for (int i = 0; i < 4; i++) if (!shots[i].active) {
+                shots[i].active = 1; shots[i].x = fix16Add(hero.x, FIX16(8)); shots[i].y = hero.y;
+                shots[i].spr = SPR_addSprite(10, fix16ToInt(shots[i].x), fix16ToInt(shots[i].y)); break;
+            }
+        }
+        for (int i = 0; i < 4; i++) if (shots[i].active) {
+            shots[i].x = fix16Add(shots[i].x, FIX16(3));
+            if (slime.life > 0 && fix16ToInt(shots[i].x) >= fix16ToInt(slime.x)) { slime.life--; shots[i].active = 0; SPR_releaseSprite(shots[i].spr); }
+            else if (fix16ToInt(shots[i].x) > 380) { shots[i].active = 0; SPR_releaseSprite(shots[i].spr); }
+            else SPR_setPosition(shots[i].spr, fix16ToInt(shots[i].x), fix16ToInt(shots[i].y));
+        }
+        if (slime.life > 0 && slime.x > hero.x) slime.x = fix16Sub(slime.x, FIX16(1));
+        if (slime.life <= 0) key = 1;
+        if (key && hero.x > FIX16(270)) { door = 1; MAP_setTile(34, 12, 0); VDP_setTileMapXY(BG_A, 0, 34, 12); }
+        VDP_setHorizontalScroll(BG_A, 56 - fix16ToInt(hero.x));
+        SPR_setPosition(hero.spr, 56, fix16ToInt(hero.y));
+        SPR_setPosition(slime.spr, fix16ToInt(slime.x) - (fix16ToInt(hero.x) - 56), 104);
+        VDP_clearTextArea(0, 0, 32, 2);
+        VDP_drawText(door ? "PUERTA ABIERTA" : key ? "LLAVE: VE A LA PUERTA" : "DERROTA AL SLIME", 1, 0);
+        SPR_update();
+        SYS_doVBlankProcess();
+    }
+}`, ["fix16", "SPR_addSprite", "JOY_readJoypad", "SYS_doVBlankProcess"]],
+  menu: ["choice", `int main(void) {\n    const char *options[3] = { \"JUGAR\", \"DIFICIL\", \"SALIR\" };\n    int choice = 0;\n    u16 keys = JOY_readJoypad(JOY_1);\n    if (keys & BUTTON_DOWN) choice = (choice + 1) % 3;\n    VDP_clearTextArea(0, 0, 32, 8);\n    for (int i = 0; i < 3; i++) {\n        if (i == choice) VDP_drawText(\">\", 4, 4 + i);\n        VDP_drawText(options[i], 6, 4 + i);\n    }\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["choice", "VDP_drawText(options"]],
+  two: ["JOY_2", `int main(void) {\n    u16 p1 = JOY_readJoypad(JOY_1);\n    u16 p2 = JOY_readJoypad(JOY_2);\n    if (p1 & BUTTON_LEFT) VDP_drawText(\"P1 IZQUIERDA\", 1, 2);\n    if (p2 & BUTTON_RIGHT) VDP_drawText(\"P2 DERECHA\", 1, 4);\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["JOY_2", "BUTTON_RIGHT"]],
+  net: ["send(", `int main(void) {\n    int estado[3] = { 20, 40, JOY_readJoypad(JOY_1) };\n    int recibido[3] = { 0, 0, 0 };\n    send(estado, 3);\n    if (recv(recibido)) {\n        printf(\"OTRO EN %d,%d\\n\", recibido[0], recibido[1]);\n    } else {\n        printf(\"ESPERANDO AL OTRO JUGADOR\\n\");\n    }\n    SYS_doVBlankProcess();\n    return 0;\n}`, ["send(estado", "recv(recibido)"]],
+};
+const C_NAMES = { hello:["Hola, Mega Drive","Hello, Mega Drive"], vars:["Variables y memoria","Variables and memory"], input:["Leer un número","Read a number"], if:["Elegir con if","Choose with if"], while:["Repetir con while","Repeat with while"], for:["Bucle for","The for loop"], lists:["Arrays de tamaño fijo","Fixed-size arrays"], functions:["Funciones y return","Functions and return"], dicts:["Structs","Structs"], screen:["El VDP y los tiles","The VDP and tiles"], loop:["VBlank: el ritmo del juego","VBlank: the game rhythm"], keys:["Leer el mando","Read the controller"], sprites:["La tabla de sprites","The sprite table"], gravity:["Física con fix16","Physics with fix16"], jump:["Saltar","Jump"], map:["Planos de tiles","Tile planes"], collide:["Colisiones","Collisions"], camera:["Scroll de cámara","Camera scroll"], anim:["Animar sprites","Animate sprites"], enemies:["Arrays de enemigos","Enemy arrays"], damage:["Daño y vidas","Damage and lives"], attack:["Ataque y sonido","Attack and sound"], bullets:["Proyectiles","Projectiles"], triggers:["Triggers y puertas","Triggers and doors"], quests:["Misiones y llaves","Quests and keys"], ai:["IA enemiga","Enemy AI"], boss:["Jefe final","The boss"], tiles:["Construir el plano con tiles","Build the plane from tiles"], yours:["Tu metroidvania","Your metroidvania"], menu:["Menús","Menus"], two:["Dos jugadores","Two players"], net:["Juego en red local","Local network play"] };
+const C_TEXT = {
+  hello:["Mega Drive se programa con C y una biblioteca como SGDK. El programa empieza en ^main^; cada instrucción termina en ^;^ y ^printf^ escribe en el terminal.","Mega Drive games use C and a library such as SGDK. The program starts in ^main^; each statement ends with ^;^ and ^printf^ writes to the terminal."],
+  vars:["En C una variable declara su tipo al crearla. La Mega Drive tiene memoria limitada, así que los tipos pequeños y los arrays de tamaño fijo son parte del diseño.","In C, a variable declares its type when you make it. The Mega Drive has limited memory, so small types and fixed-size arrays are part of the design."],
+  input:["^scanf^ lee un número escrito en el terminal. En ^scanf(\"%d\", &vidas)^, ^%d^ pide un entero y ^&vidas^ indica dónde guardarlo.","^scanf^ reads a number typed in the terminal. In ^scanf(\"%d\", &hp)^, ^%d^ asks for a whole number and ^&hp^ says where to store it."],
+  if:["^if^ elige qué hacer según una condición. Las llaves agrupan las órdenes y ^else^ contiene el otro camino.","^if^ chooses what to do from a condition. Braces group the statements and ^else^ holds the other path."],
+  while:["^while^ repite mientras la condición sea cierta. Cambia el valor dentro del bucle para que pueda terminar.","^while^ repeats while its condition is true. Change a value inside the loop so it can finish."],
+  for:["Un ^for^ cuenta pasos: el valor inicial, la condición y el incremento deciden cuántas vueltas da. En la siguiente lección guardarás varios valores en un array fijo.","A ^for^ counts steps: the starting value, condition and increment decide how many times it runs. In the next lesson you will store values in a fixed-size array."],
+  lists:["Los arrays fijos usan memoria previsible, algo útil en una máquina con recursos limitados. Sus posiciones empiezan en cero.","Fixed arrays use predictable memory, useful on a machine with limited resources. Their positions start at zero."],
+  functions:["Una función con tipo ^int^ devuelve un número con ^return^. Separar acciones en funciones hace el juego más fácil de cambiar.","A function with type ^int^ gives back a number with ^return^. Splitting actions into functions makes a game easier to change."],
+  dicts:["Un ^struct^ agrupa campos relacionados. Es una forma habitual de representar al héroe, un enemigo o una bala en C.","A ^struct^ groups related fields. It is a common way to represent the hero, an enemy or a bullet in C."],
+  screen:["El VDP dibuja tiles y texto en vez de escribir píxel a píxel. Las órdenes preparan la imagen; ^SYS_doVBlankProcess^ la muestra en el siguiente refresco.","The VDP draws tiles and text instead of writing pixels one by one. The calls prepare the picture; ^SYS_doVBlankProcess^ shows it on the next refresh."],
+  loop:["El juego repite una vuelta y espera a VBlank. Esa pausa da tiempo al chip de vídeo a mostrar el siguiente fotograma y evita un bucle que lo acapare todo.","The game repeats a turn and waits for VBlank. That pause gives the video chip time to show the next frame and prevents a loop from taking over."],
+  keys:["^JOY_readJoypad^ devuelve una máscara de bits. ^&^ comprueba si el bit del botón está encendido.","^JOY_readJoypad^ returns a bit mask. ^&^ checks whether a button's bit is on."],
+  sprites:["Un ^Sprite^ es una entrada de la tabla de sprites del SGDK. Se crea una vez, se actualiza y se entrega al VDP antes de VBlank.","A ^Sprite^ is an entry in SGDK's sprite table. Create it once, update it, and submit it to the VDP before VBlank."],
+  gravity:["La máquina no tiene coma flotante para el juego. ^fix16^ guarda un número 16.16 en un entero; usa ^FIX16^ y las funciones de suma para mantener esa escala.","The machine has no floating point for the game. ^fix16^ stores a 16.16 number in an integer; use ^FIX16^ and the add helpers to keep that scale."],
+  jump:["La velocidad vertical guarda el impulso del salto. Este ejemplo la pone en ^-FIX16(4)^ para mostrar el inicio de un salto; en un juego completo, la gravedad la frena y después la hace caer.","Vertical speed stores the jump impulse. This example sets it to ^-FIX16(4)^ to show the start of a jump; in a full game, gravity slows it and then pulls it down."],
+  map:["El mapa persistente de la app es la fuente de tiles. El código copia sus celdas al plano de fondo que el VDP desplaza por pantalla.","The app's saved map is the tile source. The program copies its cells to the background plane that the VDP scrolls across the screen."],
+  collide:["La función recibe una posición en píxeles, la divide entre 8 para hallar la celda del mapa y comprueba si allí hay un bloque sólido.","The function receives a position in pixels, divides by 8 to find the map cell, and checks whether it contains a solid block."],
+  camera:["^VDP_setHorizontalScroll^ desplaza el plano hacia los lados. Al cambiar el valor cada fotograma, puedes mover el escenario mientras el personaje permanece cerca del centro.","^VDP_setHorizontalScroll^ scrolls the plane sideways. Change its value each frame to move the scenery while the character stays near the centre."],
+  anim:["La tabla de sprites permite cambiar el fotograma y reflejarlo sin volver a dibujar cada punto. Actualiza la tabla antes de esperar a VBlank.","The sprite table can change a frame and flip it without redrawing every pixel. Update the table before waiting for VBlank."],
+  enemies:["Un array fijo de ^structs^ representa varios enemigos sin reservar memoria durante la partida. Recorre solo las casillas activas.","A fixed array of ^structs^ represents several enemies without allocating memory during play. Loop over only the active entries."],
+  damage:["La vida es estado del juego. Comprueba el límite después de recibir daño para decidir si el héroe sigue o aparece el fin de partida.","Health is game state. Check its limit after damage to decide whether the hero carries on or the game over screen appears."],
+  attack:["Un botón inicia el ataque y ^XGM_startPlayPCM^ dispara un efecto de sonido. En hardware real el audio usa recursos cargados en ROM.","A button starts the attack and ^XGM_startPlayPCM^ plays a sound effect. Real hardware uses audio assets loaded from ROM."],
+  bullets:["Los proyectiles ocupan casillas de un array fijo. ^activo^ indica cuáles están en uso; este ejemplo mueve las activas y deja quietas las demás.","Projectiles use slots in a fixed-size array. ^active^ marks which ones are in use; this example moves active bullets and leaves the others alone."],
+  triggers:["Aquí ^toca_orbe^ simula el contacto con un objeto. En un juego completo, esa condición saldría de comprobar la colisión del héroe; al activarla, la puerta cambia de estado y se quita su tile.","Here ^toca_orbe^ simulates touching an object. In a full game, that condition would come from checking the hero's collision; when it activates, the door changes state and its tile is removed."],
+  quests:["Una misión se puede guardar en unas pocas variables: llaves, enemigos derrotados y puerta abierta. El texto explica el siguiente paso.","A quest can live in a few variables: keys, defeated enemies and an open door. Text tells the player what to do next."],
+  ai:["Una IA sencilla compara dos posiciones y elige una dirección. Añade pausas o patrullas para que no persiga siempre en línea recta.","Simple AI compares two positions and chooses a direction. Add pauses or patrols so it does not always chase in a straight line."],
+  boss:["El jefe tiene una cantidad de vida. El bucle le quita un punto cada vez y termina cuando llega a cero; después puedes usar ese estado para mostrar la victoria o abrir la salida.","The boss has a health value. The loop removes one point each time and ends when it reaches zero; then you can use that state to show victory or open the exit."],
+  tiles:["Ahora cada celda del MAPA se convierte en un tile del plano A. El VDP desplaza ese plano; la lista de sprites conserva los personajes móviles.","Each MAP cell now becomes a tile on plane A. The VDP scrolls that plane; the sprite list keeps moving characters."],
+  yours:["Este pequeño proyecto reúne movimiento, salto con fix16, sprites, enemigos, tiles y VBlank. Es una base para añadir salas, ataques y una misión propia.","This small project brings together movement, a fix16 jump, sprites, enemies, tiles and VBlank. It is a base for adding rooms, attacks and your own quest."],
+  menu:["Un menú guarda opciones en un array y marca la elegida. Este ejemplo mueve la selección hacia abajo y dibuja una flecha junto a ella.","A menu keeps options in an array and marks the selected one. This example moves the selection down and draws an arrow beside it."],
+  two:["Cada mando tiene su propia máscara. Lee ^JOY_1^ y ^JOY_2^ por separado para que cada jugador controle su personaje.","Each controller has its own mask. Read ^JOY_1^ and ^JOY_2^ separately so each player controls their character."],
+  net:["El SGDK no ofrece esta conexión entre dos ventanas: es una práctica simulada de mensajes. Un juego real necesita un adaptador o un servicio externo.","SGDK does not provide this connection between two windows: this is a simulated messaging exercise. A real network game needs an adapter or an external service."]
+};
+const C_LESSONS = Object.fromEntries(Object.entries(CCOURSE).map(([id, [key, sol, need]]) => {
+  const [nameEs, nameEn] = C_NAMES[id], [bodyEs, bodyEn] = C_TEXT[id];
+  return [id, { need, start: "", sol: sol + "\n", example: sol, g: undefined, out: undefined, lines: undefined,
+    es: [nameEs, bodyEs, `Lee el ejemplo que aparece aquí. Pulsa VER LA SOLUCIÓN para ponerlo en el editor, ejecútalo y cambia algo para practicar: ${key}.`],
+    en: [nameEn, bodyEn, `Read the example shown here. Press VIEW SOLUTION to put it in the editor, run it, then change something to practise: ${key}.`] }];
+}));
 for (const l of LESSONS) { if (RUST[l.id]) l.rust = RUST[l.id]; if (l.id === "tiles") l.skip = ["rust"]; }
 // the lessons of one programming language, each with that language's own code and words
-const lessons = (code = "python") => LESSONS.filter((l) => !(l.skip || []).includes(code)).map((l) => (l[code] ? { ...l, ...l[code] } : l));
+const lessons = (code = "python") => LESSONS.filter((l) => !(l.skip || []).includes(code)).map((l) => (l[code] ? { ...l, ...l[code] } : code === "c" && C_LESSONS[l.id] ? { ...l, ...C_LESSONS[l.id] } : l));
 // has this program done what the lesson asks? src = its code, out = what the console showed, lang = its programming language
 function passes(l, src, out, lang = "python") {
   const code = src.replace(LANGS[lang].cm, "");
@@ -3366,13 +3887,13 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) +
 const TXT = {
   es: {
     run: "▶ EJECUTAR", run_t: "Ejecuta tu programa (Ctrl + Enter)", stop_t: "Para el programa", les_t: "Elige una lección", lang_t: "Cambia el idioma a inglés", look: "TEMA", look_t: "Cambia los colores del terminal", look_d: "Tema:", green: "verde", amber: "ámbar", ice: "hielo", synth: "synth", red: "rojo", mono: "gris", help_t: "Ayuda, teclas y lista de funciones", next_h: "SIGUIENTE ▶", next_t: "Pasa a la lección siguiente",
-    Lesson: "LECCIÓN", Console: "CONSOLA", Sprites: "SPRITES", Sounds: "SONIDOS", Map: "MAPA", mapn: "Pintas con el sprite", mapreset: "MAPA DE INICIO", mapreset_t: "Vuelve a poner el mapa con el que empieza el juego", mapreset_q: "¿Borrar tu mapa y poner el de inicio?", mapreset_d: "Mapa de inicio puesto", maptip: "Elige un sprite de la hoja y pinta en el mapa de arriba. El sprite 0 borra. El 16 es un bloque y el 17 la puerta. En tu código se lee con mget(tx, ty). Se guarda solo.",
+    Lesson: "LECCIÓN", Console: "TERMINAL", Sprites: "SPRITES", Sounds: "SONIDOS", Map: "MAPA", mapn: "Pintas con el sprite", mapreset: "MAPA DE INICIO", mapreset_t: "Vuelve a poner el mapa con el que empieza el juego", mapreset_q: "¿Borrar tu mapa y poner el de inicio?", mapreset_d: "Mapa de inicio puesto", maptip: "Elige un sprite de la hoja y pinta en el mapa de arriba. El sprite 0 borra. El 16 es un bloque y el 17 la puerta. En tu código se lee con mget(tx, ty). Se guarda solo.",
     mission: "TU MISIÓN", prev: "◀ ANTERIOR", next: "SIGUIENTE LECCIÓN ▶", reset: "EMPEZAR DE NUEVO", sol: "VER LA SOLUCIÓN",
     reset_t: "Vuelve a poner el código con el que empieza esta lección", sol_t: "Pone en el editor el código terminado de esta lección", prev_t: "Vuelve a la lección anterior",
     reset_q: "¿Borrar lo que has escrito en esta lección y empezar de nuevo?", sol_q: "¿Cambiar tu código por la solución? Es mejor intentarlo antes un poco más.",
     reset_d: "Código de inicio puesto", sol_d: "Solución puesta: léela y pulsa EJECUTAR",
-    passed: "★ ¡Lección superada!", st_ok: "✓ ¡Conseguido! Pulsa SIGUIENTE LECCIÓN.", st_miss: "Tu programa funciona, pero para superar la lección todavía falta usar:", st_lines: "¡Casi! Funciona, pero la misión pide que la consola escriba al menos % líneas. Añade otro print debajo.", st_out: "Funciona, pero la misión pide que en la consola salga:", notyet: "Todavía no", st_game: "Funciona, pero a la lección le falta algo: mira LECCIÓN", term0: "Aquí sale lo que escribe tu programa.", st_idle: "Escribe el código y pulsa ▶ EJECUTAR. Aquí verás si has superado la lección.", st_err: "Hay un fallo. Mira la CONSOLA: te dice la línea.",
-    difft: "EL CÓDIGO DE ESTA LECCIÓN", diffn: "Lo verde con + es nuevo y hay que escribirlo. Lo rojo tachado con - hay que quitarlo. Lo demás ya lo tienes y está para que sepas dónde va.", copy: "COPIAR", copy_t: "Copia las líneas verdes de este trozo", copied: "Copiado: pégalo en tu código",
+    passed: "★ ¡Lección superada!", st_ok: "✓ ¡Conseguido! Pulsa SIGUIENTE LECCIÓN.", st_miss: "Tu programa funciona, pero para superar la lección todavía falta usar:", st_lines: "¡Casi! Funciona, pero la misión pide que el terminal escriba al menos % líneas. Añade otro print debajo.", st_out: "Funciona, pero la misión pide que en el terminal salga:", notyet: "Todavía no", st_game: "Funciona, pero a la lección le falta algo: mira LECCIÓN", term0: "Aquí sale lo que escribe tu programa.", st_idle: "Escribe el código y pulsa ▶ EJECUTAR. Aquí verás si has superado la lección.", st_err: "Hay un fallo. Mira el TERMINAL: te dice la línea.",
+    example: "EJEMPLO", difft: "EL CÓDIGO DE ESTA LECCIÓN", diffn: "Lo verde con + es nuevo y hay que escribirlo. Lo rojo tachado con - hay que quitarlo. Lo demás ya lo tienes y está para que sepas dónde va.", copy: "COPIAR", copy_t: "Copia las líneas verdes de este trozo", copied: "Copiado: pégalo en tu código",
     line: "Línea", ended: "— El programa ha terminado —", clickme: "Haz clic en la pantalla para jugar", ask: "Escribe tu respuesta y pulsa Enter",
     spr: "SPRITE", sprclr: "BORRAR SPRITE", sprclr_t: "Deja vacío el sprite elegido", sprclr_d: "Sprite borrado", sprtip: "Toca un hueco de la hoja para elegir un sprite, elige un color y pinta en el cuadro grande. El color 0 es transparente. Se guarda solo.",
     sfxplay: "▶ PROBAR", sfxplay_t: "Hace sonar este sonido", wave0: "ONDA: CUADRADA", wave1: "ONDA: TRIÁNGULO", wave2: "ONDA: SIERRA", wave3: "ONDA: RUIDO", wave_t: "Cambia el timbre del sonido", speed: "DURACIÓN DE CADA NOTA", sfxclr: "BORRAR SONIDO", sfxclr_t: "Quita todas las notas", sfxclr_d: "Sonido borrado",
@@ -3380,23 +3901,25 @@ const TXT = {
     songl: "Canción", songplay: "▶ CANCIÓN", songstop: "■ PARAR", songplay_t: "Hace sonar la canción, o la para", song_t: "Pone aquí el sonido elegido arriba, o lo quita", songclr: "BORRAR CANCIÓN", songclr_t: "Deja la canción vacía", songclr_q: "¿Borrar toda la canción?", songclr_d: "Canción vacía",
     songtip: "La canción tiene dos pistas de 8 pasos. Elige un sonido arriba (del 8 al 15 están pensados para música) y toca una casilla para ponerlo; toca otra vez para quitarlo. Las dos pistas suenan a la vez y la canción se repite. En tu código: music() la pone en marcha y music(False) la para (en Rust, music(true) y music(false)).",
     sfxtip: "Cada columna es una nota, de izquierda a derecha; cuanto más arriba, más aguda. Toca para poner o quitar. En tu código suena con sfx(número).", sfx_t: "Elige el sonido",
-    lessons: "LECCIONES", locked: "Termina antes la lección anterior", close: "CERRAR", help: "AYUDA", keys: "Teclas", keys_p: "En el juego: flechas, Z y X (o los botones de la pantalla en un móvil). El jugador 2: W A S D, F y G. En el editor: Ctrl + Enter ejecuta, Tab mete 4 espacios.",
-    api: "Lo que entiende la consola", proj: "Tu proyecto", proj_p: "Todo se guarda solo en este navegador. Guarda una copia en un archivo de vez en cuando, o para llevarlo a otro ordenador.", exp: "GUARDAR EN UN ARCHIVO", exp_t: "Descarga tu proyecto entero", imp: "ABRIR UN ARCHIVO", imp_t: "Carga un proyecto guardado", exp_d: "Proyecto guardado en un archivo", imp_d: "Proyecto abierto", imp_q: "¿Cambiar tu proyecto de ahora por el del archivo?", badfile: "Ese archivo no es un proyecto de CODE.Pocket", full: "No queda sitio para guardar en este navegador",
+    lessons: "LECCIONES", locked: "Termina antes la lección anterior", close: "CERRAR", help: "AYUDA", keys: "Teclas", keys_p: "En el juego: flechas, Z y X en el teclado. El jugador 2: W A S D, F y G. En el editor: Ctrl + Enter ejecuta, Tab mete 4 espacios.",
+    api: "Funciones del terminal y el juego", proj: "Tu proyecto", proj_p: "Todo se guarda solo en este navegador. Guarda una copia en un archivo de vez en cuando, o para llevarlo a otro ordenador.", exp: "GUARDAR EN UN ARCHIVO", exp_t: "Descarga tu proyecto entero", imp: "ABRIR UN ARCHIVO", imp_t: "Carga un proyecto guardado", exp_d: "Proyecto guardado en un archivo", imp_d: "Proyecto abierto", imp_q: "¿Cambiar tu proyecto de ahora por el del archivo?", badfile: "Ese archivo no es un proyecto de CODE.Pocket", full: "No queda sitio para guardar en este navegador",
     lang_d: "Idioma: español",
     code_t: "Elige el lenguaje de programación", code_h: "¿EN QUÉ LENGUAJE QUIERES PROGRAMAR?", code_d: "Lenguaje:",
-    code_p: "El curso es el mismo en los dos: las mismas lecciones y el mismo juego. Cada lenguaje guarda su propio avance, así que puedes cambiar cuando quieras sin perder nada. Los sprites, el mapa y los sonidos son los mismos para los dos.",
+    code_p: "Elige por dónde empezar. Cada lenguaje guarda su propio avance, así que puedes cambiar sin perderlo. Python y Rust dibujan en una pantalla pixelada; C practica las reglas gráficas de Mega Drive y SGDK.",
     code_python: "Es el más fácil para empezar: se escribe poco y se lee casi como una frase.", code_rust: "Es más estricto. Hay que decir el tipo de cada cosa, y el propio lenguaje te avisa de muchos fallos antes de ejecutar.",
-    rust_p: "Esta consola entiende una parte de Rust. Comprueba lo que más importa al empezar (let mut, &mut, los campos de los structs, el punto y coma), y lee los tipos sin comprobarlos todos. Todavía no entiende enum, match, impl ni trait.",
+    code_c: "C con reglas de Mega Drive: tiles, tabla de sprites, arrays fijos, fix16 y espera de VBlank.",
+    rust_p: "El intérprete entiende una parte de Rust. Comprueba lo que más importa al empezar (let mut, &mut, los campos de los structs, el punto y coma), y lee los tipos sin comprobarlos todos. Todavía no entiende enum, match, impl ni trait.",
+    c_p: "Es un motor de práctica inspirado en SGDK, no el SGDK real: pantalla reducida, un plano de tiles, tabla de hasta 80 sprites y espera de VBlank. La ROM se compila aparte con SGDK.",
   },
   en: {
     run: "▶ RUN", run_t: "Run your program (Ctrl + Enter)", stop_t: "Stop the program", les_t: "Pick a lesson", lang_t: "Switch the language to Spanish", look: "LOOK", look_t: "Change the terminal colours", look_d: "Theme:", green: "green", amber: "amber", ice: "ice", synth: "synth", red: "red", mono: "grey", help_t: "Help, keys and the list of functions", next_h: "NEXT ▶", next_t: "Go to the next lesson",
-    Lesson: "LESSON", Console: "CONSOLE", Sprites: "SPRITES", Sounds: "SOUNDS", Map: "MAP", mapn: "Painting with sprite", mapreset: "STARTING MAP", mapreset_t: "Put back the map the game starts with", mapreset_q: "Erase your map and put the starting one back?", mapreset_d: "Starting map put back", maptip: "Pick a sprite from the sheet and paint on the map above. Sprite 0 erases. 16 is a block and 17 the door. Your code reads it with mget(tx, ty). It saves by itself.",
+    Lesson: "LESSON", Console: "TERMINAL", Sprites: "SPRITES", Sounds: "SOUNDS", Map: "MAP", mapn: "Painting with sprite", mapreset: "STARTING MAP", mapreset_t: "Put back the map the game starts with", mapreset_q: "Erase your map and put the starting one back?", mapreset_d: "Starting map put back", maptip: "Pick a sprite from the sheet and paint on the map above. Sprite 0 erases. 16 is a block and 17 the door. Your code reads it with mget(tx, ty). It saves by itself.",
     mission: "YOUR MISSION", prev: "◀ BACK", next: "NEXT LESSON ▶", reset: "START AGAIN", sol: "SHOW THE SOLUTION",
     reset_t: "Put back the code this lesson starts with", sol_t: "Put the finished code of this lesson in the editor", prev_t: "Go back to the lesson before",
     reset_q: "Delete what you wrote in this lesson and start again?", sol_q: "Replace your code with the solution? It is better to try a little longer first.",
     reset_d: "Starting code loaded", sol_d: "Solution loaded: read it and press RUN",
-    passed: "★ Lesson passed!", st_ok: "✓ You did it! Press NEXT LESSON.", st_miss: "Your program works, but to pass the lesson it still needs to use:", st_lines: "Almost! It works, but the mission asks the console to write at least % lines. Add another print below.", st_out: "It works, but the mission asks the console to show:", notyet: "Not yet", st_game: "It works, but the lesson needs something more: see LESSON", term0: "What your program writes comes out here.", st_idle: "Write the code and press ▶ RUN. Here you will see whether you passed the lesson.", st_err: "There is a mistake. Look at the CONSOLE: it tells you the line.",
-    difft: "THE CODE OF THIS LESSON", diffn: "Green lines with + are new and you have to write them. Red crossed-out lines with - have to go. The rest you already have; it is there so you know where things go.", copy: "COPY", copy_t: "Copy the green lines of this piece", copied: "Copied: paste it into your code",
+    passed: "★ Lesson passed!", st_ok: "✓ You did it! Press NEXT LESSON.", st_miss: "Your program works, but to pass the lesson it still needs to use:", st_lines: "Almost! It works, but the mission asks the terminal to write at least % lines. Add another print below.", st_out: "It works, but the mission asks the terminal to show:", notyet: "Not yet", st_game: "It works, but the lesson needs something more: see LESSON", term0: "What your program writes comes out here.", st_idle: "Write the code and press ▶ RUN. Here you will see whether you passed the lesson.", st_err: "There is a mistake. Look at the TERMINAL: it tells you the line.",
+    example: "EXAMPLE", difft: "THE CODE OF THIS LESSON", diffn: "Green lines with + are new and you have to write them. Red crossed-out lines with - have to go. The rest you already have; it is there so you know where things go.", copy: "COPY", copy_t: "Copy the green lines of this piece", copied: "Copied: paste it into your code",
     line: "Line", ended: "— The program has ended —", clickme: "Click the screen to play", ask: "Type your answer and press Enter",
     spr: "SPRITE", sprclr: "CLEAR SPRITE", sprclr_t: "Empty the chosen sprite", sprclr_d: "Sprite cleared", sprtip: "Tap a slot of the sheet to pick a sprite, pick a colour and paint in the big square. Colour 0 is see-through. It saves by itself.",
     sfxplay: "▶ TRY IT", sfxplay_t: "Play this sound", wave0: "WAVE: SQUARE", wave1: "WAVE: TRIANGLE", wave2: "WAVE: SAW", wave3: "WAVE: NOISE", wave_t: "Change the tone of the sound", speed: "LENGTH OF EACH NOTE", sfxclr: "CLEAR SOUND", sfxclr_t: "Remove every note", sfxclr_d: "Sound cleared",
@@ -3404,17 +3927,19 @@ const TXT = {
     songl: "Song", songplay: "▶ SONG", songstop: "■ STOP", songplay_t: "Play the song, or stop it", song_t: "Put the sound picked above here, or take it away", songclr: "CLEAR SONG", songclr_t: "Leave the song empty", songclr_q: "Clear the whole song?", songclr_d: "Song cleared",
     songtip: "The song has two tracks of 8 steps. Pick a sound above (8 to 15 are meant for music) and tap a square to put it there; tap again to take it away. The two tracks play together and the song repeats. In your code: music() starts it and music(False) stops it (in Rust, music(true) and music(false)).",
     sfxtip: "Each column is a note, from left to right; the higher up, the higher the pitch. Tap to add or remove. In your code it plays with sfx(number).", sfx_t: "Pick the sound",
-    lessons: "LESSONS", locked: "Finish the lesson before first", close: "CLOSE", help: "HELP", keys: "Keys", keys_p: "In the game: arrows, Z and X (or the on-screen buttons on a phone). Player 2: W A S D, F and G. In the editor: Ctrl + Enter runs, Tab adds 4 spaces.",
-    api: "What the console understands", proj: "Your project", proj_p: "Everything saves by itself in this browser. Keep a copy in a file now and then, or to take it to another computer.", exp: "SAVE TO A FILE", exp_t: "Download your whole project", imp: "OPEN A FILE", imp_t: "Load a saved project", exp_d: "Project saved to a file", imp_d: "Project opened", imp_q: "Replace your current project with the one in the file?", badfile: "That file is not a CODE.Pocket project", full: "There is no room left to save in this browser",
+    lessons: "LESSONS", locked: "Finish the lesson before first", close: "CLOSE", help: "HELP", keys: "Keys", keys_p: "In the game: arrows, Z and X on the keyboard. Player 2: W A S D, F and G. In the editor: Ctrl + Enter runs, Tab adds 4 spaces.",
+    api: "Terminal and game functions", proj: "Your project", proj_p: "Everything saves by itself in this browser. Keep a copy in a file now and then, or to take it to another computer.", exp: "SAVE TO A FILE", exp_t: "Download your whole project", imp: "OPEN A FILE", imp_t: "Load a saved project", exp_d: "Project saved to a file", imp_d: "Project opened", imp_q: "Replace your current project with the one in the file?", badfile: "That file is not a CODE.Pocket project", full: "There is no room left to save in this browser",
     lang_d: "Language: English",
     code_t: "Pick the programming language", code_h: "WHICH LANGUAGE DO YOU WANT TO PROGRAM IN?", code_d: "Language:",
-    code_p: "The course is the same in both: the same lessons and the same game. Each language keeps its own progress, so you can switch whenever you like without losing anything. The sprites, the map and the sounds are shared.",
+    code_p: "Pick where to start. Each language keeps its own progress, so you can switch without losing it. Python and Rust draw on a small pixel screen; C practises Mega Drive and SGDK graphics rules.",
     code_python: "The easiest one to start with: you write little and it reads almost like a sentence.", code_rust: "It is stricter. You have to say the type of everything, and the language itself warns you about many mistakes before running.",
-    rust_p: "This console understands a part of Rust. It checks what matters most at the start (let mut, &mut, the fields of structs, the semicolon), and reads the types without checking all of them. It does not understand enum, match, impl or trait yet.",
+    code_c: "C with Mega Drive ideas: tiles, a sprite table, fixed arrays, fix16 and waiting for VBlank.",
+    rust_p: "The interpreter understands a part of Rust. It checks what matters most at the start (let mut, &mut, the fields of structs, the semicolon), and reads the types without checking all of them. It does not understand enum, match, impl or trait yet.",
+    c_p: "This is a practice engine inspired by SGDK, not SGDK itself: smaller screen, one tile plane, a table of up to 80 sprites and a VBlank wait. A ROM must be built separately with SGDK.",
   },
 };
 const API = [
-  ["print(a, b...)", "escribe en la consola", "writes in the console"], ["input(pregunta)", "pregunta y devuelve el texto escrito", "asks and gives back the typed text"],
+  ["print(a, b...)", "escribe en el terminal", "writes in the terminal"], ["input(pregunta)", "pregunta y devuelve el texto escrito", "asks and gives back the typed text"],
   ["len(x)  int(x)  str(x)  abs(x)", "cuenta, convierte a número, a texto, quita el signo", "counts, turns into a number, into text, drops the sign"],
   ["range(n)  min()  max()  round()", "serie de números, el menor, el mayor, redondear", "a series of numbers, smallest, biggest, rounding"],
   ["random.randint(a, b)  rnd(n)", "un número al azar", "a random number"],
@@ -3427,7 +3952,7 @@ const API = [
   ["def update():  def draw():", "la consola las llama 30 veces por segundo", "the console calls them 30 times a second"],
 ];
 const API_RUST = [
-  ['println!("{} {}", a, b)', "escribe en la consola; cada {} es un hueco", "writes in the console; each {} is a gap"], ['format!("{}", a)', "lo mismo, pero te da el texto", "the same, but gives you the text"],
+  ['println!("{} {}", a, b)', "escribe en el terminal; cada {} es un hueco", "writes in the terminal; each {} is a gap"], ['format!("{}", a)', "lo mismo, pero te da el texto", "the same, but gives you the text"],
   ["input(pregunta)", "pregunta y devuelve el texto escrito", "asks and gives back the typed text"], ["let   let mut   const", "una variable, una que cambia, una constante", "a variable, one that changes, a constant"],
   ["i32  f64  bool  String  Vec<T>", "entero, con decimales, true o false, texto, vector", "whole number, with decimals, true or false, text, vector"], ["x as i32   x as f64", "cambia el tipo de un número", "changes the type of a number"],
   ["v.push(x)  v.pop()  v.len()  v.remove(i)", "añade, saca el último, cuenta, quita el de la posición i", "adds, takes the last one, counts, removes the one at position i"],
@@ -3442,6 +3967,21 @@ const API_RUST = [
   ["send(vec![...])  recv()  me()", "mensajes con la otra ventana", "messages with the other window"], ["mget(tx, ty)  mset(tx, ty, n)", "lee o cambia una baldosa del MAPA", "reads or changes a tile of the MAP"],
   ["fn init() -> Game", "crea lo que el juego recuerda", "makes what the game remembers"], ["fn update(g: &mut Game)  fn draw(g: &Game)", "la consola las llama 30 veces por segundo", "the console calls them 30 times a second"],
 ];
+const API_C = [
+  ["printf(\"HP %d\\n\", hp)", "escribe en el terminal con marcadores C", "writes to the terminal with C format markers"],
+  ["int  u8  s16  fix16", "enteros; fix16 es un entero 16.16", "integers; fix16 is a 16.16 integer"],
+  ["FIX16(n)  fix16Add/Sub/Mul/Div  fix16ToInt", "convierte y calcula en punto fijo", "converts and calculates in fixed point"],
+  ["VDP_setBackgroundColor  VDP_drawText", "cambia fondo y escribe texto", "sets the background and draws text"],
+  ["VDP_setTileMapXY(BG_A, tile, x, y)", "pone un tile en el plano A", "puts a tile on plane A"],
+  ["MAP_getTile(x, y)  MAP_setTile(x, y, tile)", "lee o cambia el mapa de tiles", "reads or changes the tile map"],
+  ["SPR_init  SPR_addSprite  SPR_update", "prepara la tabla, crea sprites y la entrega al VDP", "sets up the table, creates sprites and submits them to the VDP"],
+  ["SPR_setPosition  SPR_setFrame  SPR_setHFlip", "mueve, anima y refleja un sprite", "moves, animates and flips a sprite"],
+  ["JOY_readJoypad(JOY_1)  BUTTON_LEFT", "lee el mando con una máscara de bits", "reads the controller as a bit mask"],
+  ["VDP_setHorizontalScroll  VDP_setVerticalScroll", "desplaza un plano", "scrolls a plane"],
+  ["SYS_doVBlankProcess()", "espera al refresco vertical; llama dentro del bucle", "waits for vertical blank; call inside the loop"],
+  ["printf / scanf / atoi / XGM_startPlayPCM", "terminal, leer un valor, convertir texto a entero y efecto de sonido de práctica", "terminal, read a value, convert text to integer and a practice sound effect"],
+  ["send(array, count)  recv(array)", "práctica de mensajes entre dos ventanas", "practice messages between two windows"],
+];
 let lang = localStorage.getItem("code-beta.lang") || ((navigator.language || "").startsWith("es") ? "es" : "en");
 const t = (k) => TXT[lang][k] ?? TXT.en[k] ?? k;
 function toast(s) { const el = $("#toast"); el.textContent = s; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), 2400); }
@@ -3450,7 +3990,7 @@ function toast(s) { const el = $("#toast"); el.textContent = s; el.style.display
 const fresh = localStorage.getItem("code-beta.project") == null; // nothing saved yet: the page asks for the programming language first
 let P; try { P = CORE.vetProject(JSON.parse(localStorage.getItem("code-beta.project"))); } catch { P = CORE.vetProject(null); }
 // what depends on the programming language of the project: its lessons, its words and how its code is coloured
-const HLS = { python: /(#.*)|(f?"(?:\\.|[^"\\])*"?|f?'(?:\\.|[^'\\])*'?)|(\b\d+\.?\d*\b)|([\p{L}_][\p{L}\p{N}_]*)/gu, rust: /(\/\/.*)|("(?:\\.|[^"\\])*"?)|(\b\d+\.?\d*\b)|([\p{L}_][\p{L}\p{N}_]*)/gu };
+const HLS = { python: /(#.*)|(f?"(?:\\.|[^"\\])*"?|f?'(?:\\.|[^'\\])*'?)|(\b\d+\.?\d*\b)|([\p{L}_][\p{L}\p{N}_]*)/gu, rust: /(\/\/.*)|("(?:\\.|[^"\\])*"?)|(\b\d+\.?\d*\b)|([\p{L}_][\p{L}\p{N}_]*)/gu, c: /(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"?)|(\b\d+\b)|([\p{L}_][\p{L}\p{N}_]*)/gu };
 let LESSONS, WORDS, HL;
 const useLang = () => { LESSONS = CORE.lessons(P.lang); WORDS = new Set(CORE.LANGS[P.lang].words); HL = HLS[P.lang]; };
 useLang();
@@ -3536,7 +4076,7 @@ function run(replay) {
   paint(); flush(); hint();
 }
 function tick() {
-  try { M.st.keys.set(KEYS); M.frame(); blit(); if (bufDirty) flush(); if (++frames === 45) judge(); }
+  try { M.st.keys.set(KEYS); const alive = M.frame(); blit(); if (bufDirty) flush(); if (P.lang === "c" && !alive) { stop(); judge(); } else if (++frames === 45) judge(); }
   catch (e) { fail(e); paint(); flush(); }
 }
 function fail(e) {
@@ -3563,7 +4103,6 @@ const game = $("#game");
 game.addEventListener("keydown", (e) => { const k = KEYMAP[e.key]; if (k !== undefined) { KEYS[k] = 1; e.preventDefault(); } });
 game.addEventListener("keyup", (e) => { const k = KEYMAP[e.key]; if (k !== undefined) KEYS[k] = 0; });
 game.addEventListener("focusin", hint); game.addEventListener("focusout", () => { KEYS.fill(0); hint(); });
-$$("[data-k]").forEach((b) => { const k = +b.dataset.k, set = (v) => (e) => { e.preventDefault(); KEYS[k] = v; }; b.addEventListener("pointerdown", set(1)); for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, set(0)); });
 
 // ---------------------------------------------------------------- the other window (the network lesson)
 // Two windows of this browser talk over a BroadcastChannel: nothing leaves the computer. The window with the smaller id is player 1.
@@ -3638,7 +4177,8 @@ function diffHtml(g) {
 }
 function renderLesson() {
   const l = cur(), i = idx(), [title, body, mission] = l[lang], diff = l.g ? diffHtml(l.g) : "";
-  $("#tLesson").innerHTML = `<h2>${i + 1}. ${esc(title)}</h2>${rich(body)}<div class="mission"><b>${esc(t("mission"))}</b>${inline(mission)}</div>` +
+  const example = l.example ? `<h2>${esc(t("example"))}</h2><pre class="lesson-example"><code>${esc(CORE.loc(l.example, P.lang))}</code></pre>` : "";
+  $("#tLesson").innerHTML = `<h2>${i + 1}. ${esc(title)}</h2>${rich(body)}${example}<div class="mission"><b>${esc(t("mission"))}</b>${inline(mission)}</div>` +
     (diff ? `<h2>${esc(t("difft"))}</h2><p>${esc(t("diffn"))}</p>${diff}` : "") +
     `<div class="status" id="lstat"></div><div class="row"><button class="b go" id="lNext" title="${esc(t("next_t"))}">${esc(t("next"))}</button></div>` +
     `<div class="row"><button class="b soft" id="lPrev" title="${esc(t("prev_t"))}">${esc(t("prev"))}</button></div>`;
@@ -3734,7 +4274,7 @@ $("#sfxClr").onclick = () => { P.sfx[sfxSel].n.fill(-1); drawSounds(); saveSoon(
 const dlg = $("#dlg");
 function dialog(html) { dlg.innerHTML = html + `<div class="row" style="margin-top:12px"><button class="b" data-close>${esc(t("close"))}</button></div>`; if (!dlg.open) dlg.showModal(); }
 $("#bLes").onclick = () => dialog(`<h2>${esc(t("lessons"))}</h2><div id="llist">` + LESSONS.map((l, i) => `<button class="b${l.id === P.lesson ? " on" : P.done.includes(l.id) ? " go" : " soft"}" data-l="${l.id}"${unlocked(i) ? "" : ` disabled title="${esc(t("locked"))}"`}>${P.done.includes(l.id) ? "✓" : unlocked(i) ? "▶" : "🔒"} ${i + 1}. ${esc(l[lang][0])}</button>`).join("") + "</div>");
-$("#bHelp").onclick = () => dialog(`<h2>CODE.Pocket · ${esc(t("help"))}</h2><h3>${esc(t("keys"))}</h3><p>${esc(t("keys_p"))}</p><h3>${esc(t("api"))}</h3>${P.lang === "rust" ? `<p>${esc(t("rust_p"))}</p>` : ""}<table>` + (P.lang === "rust" ? API_RUST : API).map(([a, es, en]) => `<tr><td>${esc(a)}</td><td>${esc(lang === "es" ? es : en)}</td></tr>`).join("") +
+$("#bHelp").onclick = () => dialog(`<h2>CODE.Pocket · ${esc(t("help"))}</h2><h3>${esc(t("keys"))}</h3><p>${esc(t("keys_p"))}</p><h3>${esc(t("api"))}</h3>${P.lang === "rust" ? `<p>${esc(t("rust_p"))}</p>` : P.lang === "c" ? `<p>${esc(t("c_p"))}</p>` : ""}<table>` + (P.lang === "rust" ? API_RUST : P.lang === "c" ? API_C : API).map(([a, es, en]) => `<tr><td>${esc(a)}</td><td>${esc(lang === "es" ? es : en)}</td></tr>`).join("") +
   `</table><h3>${esc(t("proj"))}</h3><p>${esc(t("proj_p"))}</p><div class="row"><button class="b" data-exp title="${esc(t("exp_t"))}">${esc(t("exp"))}</button><button class="b" data-imp title="${esc(t("imp_t"))}">${esc(t("imp"))}</button></div>`);
 // the programming language: each one keeps its own lesson, passed lessons and code; the one not in use waits in P.stash
 const pickLang = () => dialog(`<h2>${esc(t("code_h"))}</h2><div id="llist">` + Object.entries(CORE.LANGS).map(([k, L]) => `<button class="b pick${k === P.lang ? " on" : " soft"}" data-code="${k}" title="${esc(t("code_t"))}"><b>${esc(L.name)}</b>${esc(t("code_" + k))}</button>`).join("") + `</div><p>${esc(t("code_p"))}</p>`);
