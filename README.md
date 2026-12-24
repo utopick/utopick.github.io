@@ -12,7 +12,7 @@ The **TEST** button in the header lists feature branches published as test pages
 removes the manifest), commit and push, and add or update its card in the `TESTS` list in `index.html`. Delete the folder and
 its card when the branch is merged.
 
-CODE.Pocket, DRAW.Pocket and BYOD have beta snapshots at `test/code-beta/`, `test/draw-beta/` and `test/byod-beta/`; LEARN.Pocket 1.2.0 is served from `test/learn-main/`, the address its beta had (its README says how to rebuild it). Rebuild them from each source repo's committed `main` files when updating these cards. The copies are served from this repository because the source repos' Pages paths are not enabled. Their browser storage is separated from other builds on this origin.
+CODE.Pocket, DRAW.Pocket and BYOD have beta snapshots at `test/code-beta/`, `test/draw-beta/` and `test/byod-beta/`; LEARN.Pocket 1.3.0 is served from `test/learn-main/`, the address its beta had (its README says how to rebuild it). Rebuild them from each source repo's committed `main` files when updating these cards. The copies are served from this repository because the source repos' Pages paths are not enabled. Their browser storage is separated from other builds on this origin.
 
 ## Roadmap
 
